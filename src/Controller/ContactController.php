@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Form\ContactType;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ContactController extends AbstractController
 {
     #[Route('/contact', name: 'app_contact')]
-    public function index(Request $request, MailerInterface $mailer): Response
+    public function index(Request $request, MailerInterface $mailer, LoggerInterface $logger): Response
     {
         $form = $this->createForm(ContactType::class);
         $form->handleRequest($request);
@@ -25,7 +26,15 @@ final class ContactController extends AbstractController
 
             // Spam : on affiche le même succès, mais on n'envoie RIEN — ni la notification,
             // ni surtout la confirmation, qui partirait vers l'adresse du spammeur.
-            if ($this->estUnSpam($form, $data)) {
+            $raison = $this->estUnSpam($form, $data);
+            if ($raison !== null) {
+                // Tracé : un faux positif doit pouvoir se lire dans les logs (01/12/2026 :
+                // le premier essai réel n'a rien reçu, et rien ne disait pourquoi).
+                $logger->warning('Contact écarté comme spam : {raison}', [
+                    'raison' => $raison,
+                    'email' => $data['email'] ?? null,
+                ]);
+
                 $this->addFlash('success', '✅ Votre message a bien été envoyé ! Vous recevrez une réponse sous 24h maximum.');
 
                 return $this->redirectToRoute('app_contact');
@@ -61,6 +70,10 @@ final class ContactController extends AbstractController
 
                 return $this->redirectToRoute('app_contact');
             } catch (\Exception $e) {
+                $logger->error('Envoi du formulaire de contact en échec : {erreur}', [
+                    'erreur' => $e->getMessage(),
+                    'exception' => $e,
+                ]);
                 $this->addFlash('error', '❌ Une erreur est survenue lors de l\'envoi. Veuillez réessayer ou nous contacter directement.');
             }
         }
@@ -78,28 +91,29 @@ final class ContactController extends AbstractController
 
     /**
      * Quatre signes, aucun ne touche un vrai prospect :
-     * - le champ piège invisible est rempli ;
+     * - le champ piège invisible est rempli (nommé `zx_ref` et non `website` : la saisie
+     *   automatique d'iOS remplit un champ « website » avec la fiche contact, caché ou non) ;
      * - le formulaire est envoyé moins de 4 s après son affichage ;
      * - le message pointe vers un domaine de démarchage connu ;
      * - le message contient un lien vers un AUTRE site qui porte « delnyx » dans son
      *   adresse : la page de démarchage générée à notre nom, quel que soit le domaine.
      *   Un prospect qui donne l'adresse de son propre site passe.
      */
-    private function estUnSpam(FormInterface $form, array $data): bool
+    private function estUnSpam(FormInterface $form, array $data): ?string
     {
-        if (trim((string) $form->get('website')->getData()) !== '') {
-            return true;
+        if (trim((string) $form->get('zx_ref')->getData()) !== '') {
+            return 'champ piège rempli';
         }
 
         $affiche = (int) $form->get('_submitted_at')->getData();
         if ($affiche > 0 && (time() - $affiche) < 4) {
-            return true;
+            return sprintf('envoyé %d s après affichage', time() - $affiche);
         }
 
         $message = mb_strtolower((string) $data['message']);
         foreach (self::DOMAINES_SPAM as $domaine) {
             if (str_contains($message, $domaine)) {
-                return true;
+                return 'domaine de démarchage ' . $domaine;
             }
         }
 
@@ -108,10 +122,10 @@ final class ContactController extends AbstractController
             $hote = (string) parse_url(str_starts_with($lien, 'www.') ? 'http://' . $lien : $lien, PHP_URL_HOST);
             $chezNous = $hote === 'delnyx.fr' || str_ends_with($hote, '.delnyx.fr');
             if (!$chezNous && str_contains($lien, 'delnyx')) {
-                return true;
+                return 'lien externe à notre nom ' . $hote;
             }
         }
 
-        return false;
+        return null;
     }
 }

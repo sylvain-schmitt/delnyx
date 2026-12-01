@@ -22,10 +22,12 @@ class ContactType extends AbstractType
             // Anti-spam, même principe que BookingType : un champ que seul un robot remplit,
             // et l'heure d'affichage (un humain met plus de 4 s à remplir). Lus par
             // ContactController::estUnSpam(), qui écarte EN SILENCE.
-            ->add('website', TextType::class, [
+            ->add('zx_ref', TextType::class, [
                 'label' => false,
                 'mapped' => false,
                 'required' => false,
+                // Nom sans aucun sens pour la saisie automatique : « website », « url »,
+                // « company »… sont remplis par iOS depuis la fiche contact, même cachés.
                 'attr' => ['autocomplete' => 'off', 'tabindex' => '-1'],
             ])
             ->add('_submitted_at', HiddenType::class, [
