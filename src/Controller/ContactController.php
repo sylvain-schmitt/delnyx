@@ -3,7 +3,6 @@
 namespace App\Controller;
 
 use App\Form\ContactType;
-use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ContactController extends AbstractController
 {
     #[Route('/contact', name: 'app_contact')]
-    public function index(Request $request, MailerInterface $mailer, LoggerInterface $logger): Response
+    public function index(Request $request, MailerInterface $mailer): Response
     {
         $form = $this->createForm(ContactType::class);
         $form->handleRequest($request);
@@ -28,12 +27,10 @@ final class ContactController extends AbstractController
             // ni surtout la confirmation, qui partirait vers l'adresse du spammeur.
             $raison = $this->estUnSpam($form, $data);
             if ($raison !== null) {
-                // Tracé : un faux positif doit pouvoir se lire dans les logs (01/12/2026 :
-                // le premier essai réel n'a rien reçu, et rien ne disait pourquoi).
-                $logger->warning('Contact écarté comme spam : {raison}', [
-                    'raison' => $raison,
-                    'email' => $data['email'] ?? null,
-                ]);
+                // Tracé : un faux positif doit pouvoir se lire dans les logs de Coolify.
+                // ⚠️ error_log() et pas LoggerInterface : sans Monolog, le journal par défaut
+                // de Symfony n'arrive PAS dans la sortie du conteneur (vérifié le 01/12/2026).
+                error_log(sprintf('CONTACT: écarté comme spam (%s) — %s', $raison, $data['email'] ?? '?'));
 
                 $this->addFlash('success', '✅ Votre message a bien été envoyé ! Vous recevrez une réponse sous 24h maximum.');
 
@@ -64,18 +61,27 @@ final class ContactController extends AbstractController
                 // Envoi des emails
                 $mailer->send($notificationEmail);
                 $mailer->send($confirmationEmail);
+                error_log('CONTACT: envoyé — ' . $data['email']);
 
                 // Message de succès et redirection
                 $this->addFlash('success', '✅ Votre message a bien été envoyé ! Vous recevrez une réponse sous 24h maximum.');
 
                 return $this->redirectToRoute('app_contact');
             } catch (\Exception $e) {
-                $logger->error('Envoi du formulaire de contact en échec : {erreur}', [
-                    'erreur' => $e->getMessage(),
-                    'exception' => $e,
-                ]);
+                error_log('CONTACT: envoi en échec — ' . $e->getMessage());
                 $this->addFlash('error', '❌ Une erreur est survenue lors de l\'envoi. Veuillez réessayer ou nous contacter directement.');
             }
+        }
+
+        // Formulaire refusé (le 422 qui forçait un second clic, 01/12/2026) : on trace
+        // quels champs, sinon rien ne dit pourquoi.
+        if ($form->isSubmitted() && !$form->isValid()) {
+            $erreurs = [];
+            foreach ($form->getErrors(true) as $erreur) {
+                $origine = $erreur->getOrigin();
+                $erreurs[] = ($origine ? $origine->getName() : 'formulaire') . ' : ' . $erreur->getMessage();
+            }
+            error_log('CONTACT: formulaire refusé — ' . implode(' | ', $erreurs));
         }
 
         return $this->render('contact/index.html.twig', [
