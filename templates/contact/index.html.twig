@@ -69,9 +69,6 @@
 					</div>
 
 					{{ form_start(contactForm, {'attr': {'class': 'space-y-6', 'data-contact-target': 'form'}}) }}
-					<div style="position:absolute;left:-9999px;top:-9999px;opacity:0;" aria-hidden="true" tabindex="-1">
-						{{ form_widget(contactForm.zx_ref) }}
-					</div>
 					{{ form_widget(contactForm._submitted_at) }}
 
 					{# Ligne Prénom / Nom #}

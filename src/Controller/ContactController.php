@@ -96,21 +96,18 @@ final class ContactController extends AbstractController
     private const DOMAINES_SPAM = ['je-partage.'];
 
     /**
-     * Quatre signes, aucun ne touche un vrai prospect :
-     * - le champ piège invisible est rempli (nommé `zx_ref` et non `website` : la saisie
-     *   automatique d'iOS remplit un champ « website » avec la fiche contact, caché ou non) ;
+     * Trois signes, aucun ne touche un vrai prospect :
      * - le formulaire est envoyé moins de 4 s après son affichage ;
      * - le message pointe vers un domaine de démarchage connu ;
      * - le message contient un lien vers un AUTRE site qui porte « delnyx » dans son
      *   adresse : la page de démarchage générée à notre nom, quel que soit le domaine.
      *   Un prospect qui donne l'adresse de son propre site passe.
+     *
+     * ⚠️ PAS de champ piège : Chrome sur iPhone remplit les champs cachés quel que soit
+     * leur nom, et a fait écarter deux fois les vrais messages du propriétaire (01/12/2026).
      */
     private function estUnSpam(FormInterface $form, array $data): ?string
     {
-        if (trim((string) $form->get('zx_ref')->getData()) !== '') {
-            return 'champ piège rempli';
-        }
-
         $affiche = (int) $form->get('_submitted_at')->getData();
         if ($affiche > 0 && (time() - $affiche) < 4) {
             return sprintf('envoyé %d s après affichage', time() - $affiche);

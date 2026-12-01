@@ -19,17 +19,12 @@ class ContactType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            // Anti-spam, même principe que BookingType : un champ que seul un robot remplit,
-            // et l'heure d'affichage (un humain met plus de 4 s à remplir). Lus par
+            // Anti-spam : l'heure d'affichage (un humain met plus de 4 s à remplir), lue par
             // ContactController::estUnSpam(), qui écarte EN SILENCE.
-            ->add('zx_ref', TextType::class, [
-                'label' => false,
-                'mapped' => false,
-                'required' => false,
-                // Nom sans aucun sens pour la saisie automatique : « website », « url »,
-                // « company »… sont remplis par iOS depuis la fiche contact, même cachés.
-                'attr' => ['autocomplete' => 'off', 'tabindex' => '-1'],
-            ])
+            //
+            // ⚠️ PAS de champ piège (retiré le 01/12/2026) : Chrome sur iPhone remplit les
+            // champs cachés par sa saisie automatique, quel que soit leur nom (`website` puis
+            // `zx_ref`) — les vrais messages du propriétaire ont été écartés deux fois.
             ->add('_submitted_at', HiddenType::class, [
                 'mapped' => false,
                 'data' => (string) time(),
