@@ -14,9 +14,8 @@ RUN apt-get update && apt-get install -y \
 RUN curl -sS https://getcomposer.org/installer | php && \
     mv composer.phar /usr/local/bin/composer
 
-# Installer Symfony CLI
-RUN curl -sS https://get.symfony.com/cli/installer | bash && \
-    mv /root/.symfony*/bin/symfony /usr/local/bin/symfony
+# (Symfony CLI retiré le 01/12/2026 : rien ne s'en sert dans l'image, et son installeur
+#  a changé de dossier d'installation — `/root/.config/symfony-cli/bin` — ce qui cassait le build.)
 
 WORKDIR /var/www/html
 
