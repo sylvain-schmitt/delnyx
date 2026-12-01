@@ -6,6 +6,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -18,6 +19,19 @@ class ContactType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
+            // Anti-spam, même principe que BookingType : un champ que seul un robot remplit,
+            // et l'heure d'affichage (un humain met plus de 4 s à remplir). Lus par
+            // ContactController::estUnSpam(), qui écarte EN SILENCE.
+            ->add('website', TextType::class, [
+                'label' => false,
+                'mapped' => false,
+                'required' => false,
+                'attr' => ['autocomplete' => 'off', 'tabindex' => '-1'],
+            ])
+            ->add('_submitted_at', HiddenType::class, [
+                'mapped' => false,
+                'data' => (string) time(),
+            ])
             ->add('prenom', TextType::class, [
                 'label' => 'Prénom',
                 'constraints' => [
