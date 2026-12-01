@@ -1,5 +1,12 @@
 FROM php:8.3-fpm
 
+# ⚠️ EN TÊTE, pas en fin de fichier (01/12/2026). Placé à la fin, il ne valait que pour
+# le conteneur lancé : toutes les commandes du BUILD tournaient avec le APP_ENV=dev du
+# .env, et `importmap:install` y plantait (MakerBundle absent, --no-dev) — en silence,
+# grâce aux `|| true` retirés le même jour. Surchargeable par docker-compose/Coolify.
+ARG APP_ENV=prod
+ENV APP_ENV=${APP_ENV}
+
 # Installation des dépendances système + Supervisor
 RUN apt-get update && apt-get install -y \
     git unzip curl zip \
@@ -31,11 +38,11 @@ RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interactio
     && composer dump-autoload --optimize
 
 # Compiler le cache de production AVANT les assets (requis pour les templates Twig)
-RUN php bin/console cache:warmup --env=prod || true
+RUN php bin/console cache:warmup --env=prod
 
 # Build des assets (après le cache pour que les icônes soient détectées)
-RUN php bin/console importmap:install || true
-RUN php bin/console tailwind:build --minify || true
+RUN php bin/console importmap:install
+RUN php bin/console tailwind:build --minify
 
 # Permissions finales sur var et public
 RUN chmod -R 777 var/ public/
@@ -64,10 +71,6 @@ COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 # Copier et rendre exécutable l'entrypoint
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
-
-# Variables d'environnement (peuvent être surchargées par docker-compose)
-ARG APP_ENV=prod
-ENV APP_ENV=${APP_ENV}
 
 EXPOSE 8001
 
