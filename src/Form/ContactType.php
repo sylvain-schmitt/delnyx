@@ -150,9 +150,14 @@ class ContactType extends AbstractType
     {
         $resolver->setDefaults([
             // Pas d'entité, on travaille avec un array
+            //
+            // ⚠️ Pas de `csrf_token_id` propre (01/12/2026) : l'identifiant par défaut
+            // `submit` est SANS ÉTAT (config/packages/csrf.yaml) — il vérifie que l'envoi
+            // vient bien du site, sans passer par la session. Avec `contact_form`, le
+            // jeton vivait en session, et sur iPhone le premier envoi arrivait sans elle :
+            // refus 422, il fallait cliquer deux fois.
             'csrf_protection' => true,
             'csrf_field_name' => '_token',
-            'csrf_token_id' => 'contact_form',
         ]);
     }
 }
