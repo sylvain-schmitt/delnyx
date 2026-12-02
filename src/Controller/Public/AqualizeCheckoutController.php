@@ -69,6 +69,34 @@ class AqualizeCheckoutController extends AbstractController
         $email            = $request->request->get('email')
             ?: ($request->query->get('email') ?: null);
 
+        // ── Déjà abonné ? Pas de second paiement ───────────────────────────────────
+        //
+        // Le 01/12/2026, un abonné a payé deux fois le même jour (deux onglets, un
+        // retour arrière…). Stripe ne vérifie rien : chaque page de paiement crée son
+        // abonnement. Si un abonnement Aqualize est déjà en cours, on l'envoie dans son
+        // espace d'abonnement au lieu d'ouvrir un nouveau paiement. `past_due` compte :
+        // c'est un abonné dont la carte a échoué, à qui il faut le portail pour la
+        // changer, pas un deuxième abonnement.
+        $existant = $this->stripeService->findActiveSubscriptionForProduct(
+            $this->aqualizeStripeProductId,
+            $email,
+            $stripeCustomerId,
+        );
+        if ($existant) {
+            $customerId = is_string($existant->customer) ? $existant->customer : $existant->customer->id;
+
+            return new RedirectResponse($this->stripeService->createBillingPortalSession(
+                $customerId,
+                rtrim($this->aqualizePublicUrl, '/') . '/premium',
+            ));
+        }
+
+        // Pas d'identifiant connu côté Aqualize mais une fiche Stripe existe pour cet
+        // e-mail : on la réutilise, au lieu d'en créer une de plus à chaque essai.
+        if (!$stripeCustomerId && $email) {
+            $stripeCustomerId = $this->stripeService->findCustomerIdByEmail($email);
+        }
+
         $session = $this->stripeService->createCheckoutSession(
             priceId: $priceId,
             successUrl: rtrim($this->aqualizePublicUrl, '/') . '/premium?success=1',

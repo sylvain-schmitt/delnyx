@@ -110,6 +110,64 @@ class WebhookController extends AbstractController
         $this->stripeService->createOrUpdateSubscriptionFromSession($session);
 
         $this->logger->info('Session handled (subscription/metadata updated)');
+
+        $this->signalerDoublonAqualize($session);
+    }
+
+    /**
+     * Prévient l'administrateur quand un paiement Aqualize crée un DEUXIÈME abonnement.
+     *
+     * Le contrôle à l'ouverture du paiement (AqualizeCheckoutController) ne voit pas deux
+     * pages ouvertes en même temps, AVANT qu'aucune ne soit payée : les deux passent.
+     * Ce cas ne se rattrape qu'après coup. On ne rembourse PAS automatiquement — rendre
+     * de l'argent reste une décision humaine — mais on le dit tout de suite, au lieu de
+     * le découvrir au relevé du client.
+     */
+    private function signalerDoublonAqualize(object $session): void
+    {
+        if (empty($this->aqualizeStripeProductId) || ($session->metadata->aqualize ?? null) !== 'true') {
+            return;
+        }
+
+        $subId      = is_string($session->subscription ?? null) ? $session->subscription : null;
+        $customerId = is_string($session->customer ?? null) ? $session->customer : null;
+        $email      = $session->customer_details->email ?? null;
+
+        try {
+            $autre = $this->stripeService->findActiveSubscriptionForProduct(
+                $this->aqualizeStripeProductId,
+                $email,
+                $customerId,
+                $subId,
+            );
+        } catch (\Throwable $e) {
+            $this->logger->error('Contrôle de doublon Aqualize impossible: ' . $e->getMessage());
+            return;
+        }
+
+        if (!$autre) {
+            return;
+        }
+
+        $this->logger->warning('DOUBLON Aqualize : deux abonnements actifs pour la même personne', [
+            'email'   => $email,
+            'nouveau' => $subId,
+            'ancien'  => $autre->id,
+        ]);
+
+        $subscription = $subId ? $this->subscriptionRepository->findOneBy(['stripeSubscriptionId' => $subId]) : null;
+        if (!$subscription) {
+            return;
+        }
+
+        try {
+            $this->emailService->sendSubscriptionNotificationAdmin(
+                sprintf('DOUBLON — déjà abonné (%s) : annuler et rembourser le nouveau (%s)', $autre->id, $subId),
+                $subscription,
+            );
+        } catch (\Exception $e) {
+            $this->logger->error('Erreur email admin doublon: ' . $e->getMessage());
+        }
     }
 
     private function handleInvoicePaymentSucceeded(object $stripeInvoice): void
@@ -196,6 +254,40 @@ class WebhookController extends AbstractController
             : ($stripeSubscription->customer->id ?? '');
 
         $plan = in_array($stripeSubscription->status, ['active', 'trialing'], true) ? 'PREMIUM' : 'FREE';
+
+        // ── Un AUTRE abonnement Aqualize tient le compte ? Alors celui-ci se tait ─────
+        //
+        // Le 01/12/2026, l'annulation d'un abonnement EN DOUBLE a envoyé « FREE » à
+        // Aqualize : l'abonné, qui payait toujours l'autre, a perdu son Premium, et son
+        // compte a été relié à la fiche Stripe annulée. Aqualize ne connaît qu'un plan
+        // par e-mail : un abonnement qui s'arrête (ou va s'arrêter) ne doit rien dire
+        // tant qu'un autre court encore. Seuls `active`/`trialing` comptent ici, comme
+        // dans le calcul de `$plan` juste au-dessus.
+        if ($plan === 'FREE' || $cancelAtPeriodEnd) {
+            try {
+                $autre = $this->stripeService->findActiveSubscriptionForProduct(
+                    $this->aqualizeStripeProductId,
+                    $email,
+                    $stripeCustomerId ?: null,
+                    $stripeSubscription->id,
+                    ['active', 'trialing'],
+                );
+            } catch (\Throwable $e) {
+                // Dans le doute, on notifie comme avant : un Premium retiré à tort se
+                // voit et se répare, un Premium laissé à un ex-abonné ne se voit jamais.
+                $this->logger->error('Vérification d\'un autre abonnement Aqualize impossible: ' . $e->getMessage());
+                $autre = null;
+            }
+
+            if ($autre) {
+                $this->logger->warning('Aqualize NON notifié : un autre abonnement actif tient le compte', [
+                    'email'       => $email,
+                    'sub_arrete'  => $stripeSubscription->id,
+                    'sub_en_cours' => $autre->id,
+                ]);
+                return;
+            }
+        }
 
         // Date de fin : cancel_at (date fixe) ou current_period_end (cancel_at_period_end)
         $cancelAt = null;

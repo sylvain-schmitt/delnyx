@@ -929,6 +929,85 @@ class StripeService
     }
 
     /**
+     * Cherche, chez Stripe, un abonnement EN COURS à un produit donné pour une personne.
+     *
+     * ── Pourquoi cette méthode existe ────────────────────────────────────────────
+     *
+     * Le 01/12/2026, un abonné Aqualize a payé DEUX fois le même jour : deux fiches
+     * client Stripe avec le même e-mail, deux abonnements actifs. Stripe ne sait pas ce
+     * qu'est « être Premium » : chaque page de paiement crée son client et son abonnement
+     * sans rien vérifier. Pire, en annulant le doublon, le webhook a envoyé « FREE » à
+     * Aqualize — l'abonné payant a perdu son Premium et le compte a été relié à la fiche
+     * annulée.
+     *
+     * ⚠️ `customers->all(['email' => …])` et PAS `customers->search()` : la recherche
+     * Stripe a un index décalé d'environ une minute, or un double paiement se joue en
+     * quelques secondes. La liste, elle, est à jour immédiatement.
+     *
+     * ⚠️ Le filtre se fait par e-mail ET par fiche connue : une même personne peut avoir
+     * plusieurs fiches (c'est précisément le cas qu'on traque), et la fiche que connaît
+     * Aqualize peut avoir un autre e-mail que celui saisi au paiement.
+     *
+     * @param string[] $statuts statuts Stripe considérés comme « en cours »
+     */
+    public function findActiveSubscriptionForProduct(
+        string $productId,
+        ?string $email,
+        ?string $knownCustomerId = null,
+        ?string $excludeSubscriptionId = null,
+        array $statuts = ['active', 'trialing', 'past_due'],
+    ): ?\Stripe\Subscription {
+        $stripe = $this->getStripeClient();
+        if (!$stripe || $productId === '' || (!$email && !$knownCustomerId)) {
+            return null;
+        }
+
+        $customerIds = $knownCustomerId ? [$knownCustomerId] : [];
+        if ($email) {
+            foreach ($stripe->customers->all(['email' => $email, 'limit' => 20])->data as $customer) {
+                $customerIds[] = $customer->id;
+            }
+        }
+
+        foreach (array_unique($customerIds) as $customerId) {
+            try {
+                $subs = $stripe->subscriptions->all(['customer' => $customerId, 'status' => 'all', 'limit' => 20]);
+            } catch (\Stripe\Exception\InvalidRequestException) {
+                continue; // fiche supprimée chez Stripe
+            }
+
+            foreach ($subs->data as $sub) {
+                if ($sub->id === $excludeSubscriptionId || !in_array($sub->status, $statuts, true)) {
+                    continue;
+                }
+                foreach ($sub->items->data as $item) {
+                    $product = $item->price->product ?? null;
+                    $product = is_string($product) ? $product : ($product->id ?? null);
+                    if ($product === $productId) {
+                        return $sub;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Première fiche client Stripe portant cet e-mail, ou null. Liste, pas recherche :
+     * voir findActiveSubscriptionForProduct().
+     */
+    public function findCustomerIdByEmail(string $email): ?string
+    {
+        $stripe = $this->getStripeClient();
+        if (!$stripe) {
+            return null;
+        }
+
+        return $stripe->customers->all(['email' => $email, 'limit' => 1])->data[0]->id ?? null;
+    }
+
+    /**
      * Crée une Stripe Billing Portal Session pour la gestion d'abonnement self-service.
      */
     public function createBillingPortalSession(string $stripeCustomerId, string $returnUrl): string
@@ -956,6 +1035,11 @@ class StripeService
             'cancel_url'  => $cancelUrl,
             'metadata'    => $metadata,
             'subscription_data' => ['metadata' => $metadata],
+            // 31 min au lieu des 24 h par défaut : une page de paiement oubliée dans un
+            // onglet ne doit pas pouvoir être payée le lendemain, par-dessus un abonnement
+            // déjà pris ailleurs (double paiement du 01/12/2026). 30 min est le minimum
+            // Stripe ; la minute de plus absorbe un décalage d'horloge.
+            'expires_at' => time() + 31 * 60,
         ];
 
         if ($stripeCustomerId) {
