@@ -1,13 +1,13 @@
 {% extends 'layout/base.html.twig' %}
 
-{% block title %}Développeur Web Freelance Haute-Saône (70) & Belfort (90) | Delnyx
+{% block title %}Agence web Haute-Saône (70) & Belfort (90) - Création de sites internet | Delnyx
 {% endblock %}
 
 {% block meta_description %}
-	Développeur web freelance en Haute-Saône (70) et Territoire de Belfort (90). Basé à Ronchamp, je crée des sites vitrine, applications de gestion (Symfony/PHP) et systèmes de RDV sur toute la Franche-Comté.
+	Agence web à Ronchamp, en Haute-Saône (70), près de Belfort, Montbéliard, Lure et Vesoul. Création de sites internet, prise de rendez-vous en ligne, applications de gestion sur-mesure et maintenance, partout en Bourgogne-Franche-Comté.
 {% endblock %}
 
-{% block meta_keywords %}développeur web freelance, Haute-Saône, 70, Territoire de Belfort, 90, Ronchamp, Vesoul, Lure, Héricourt, Montbéliard, Franche-Comté, Symfony, PHP, création site web, application web, développement sur-mesure
+{% block meta_keywords %}agence web, création site internet, développeur web freelance, Haute-Saône, 70, Territoire de Belfort, 90, Ronchamp, Vesoul, Lure, Héricourt, Montbéliard, Franche-Comté, Symfony, PHP, création site web, application web, développement sur-mesure
 {% endblock %}
 
 {% block og_type %}website
@@ -21,15 +21,19 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
+  "@type": "ProfessionalService",
+  "additionalType": "https://schema.org/LocalBusiness",
   "name": "Delnyx",
+  "alternateName": "Delnyx - Agence web",
   "image": "{{ absolute_url(asset('images/preview.png')) }}",
-  "@id": "{{ absolute_url(path('app_home')) }}",
+  "logo": "{{ absolute_url(asset('images/logo-delnyx.svg')) }}",
+  "@id": "{{ absolute_url(path('app_home')) }}#entreprise",
   "url": "{{ absolute_url(path('app_home')) }}",
-  "telephone": "",
+  "telephone": "+33678312684",
+  "email": "contact@delnyx.fr",
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "",
+    "streetAddress": "2 rue Neuve",
     "addressLocality": "Ronchamp",
     "postalCode": "70250",
     "addressRegion": "Bourgogne-Franche-Comté",
@@ -41,47 +45,24 @@
     "longitude": 6.6343
   },
   "areaServed": [
-    {
-      "@type": "AdministrativeArea",
-      "name": "Haute-Saône"
-    },
-    {
-      "@type": "AdministrativeArea",
-      "name": "Territoire de Belfort"
-    },
-    {
-      "@type": "AdministrativeArea",
-      "name": "Franche-Comté"
-    },
-    {
-      "@type": "City",
-      "name": "Ronchamp"
-    },
-    {
-      "@type": "City",
-      "name": "Lure"
-    },
-    {
-      "@type": "City",
-      "name": "Vesoul"
-    },
-    {
-      "@type": "City",
-      "name": "Héricourt"
-    },
-    {
-      "@type": "City",
-      "name": "Belfort"
-    },
-    {
-      "@type": "City",
-      "name": "Montbéliard"
-    }
+    {"@type": "AdministrativeArea", "name": "Haute-Saône"},
+    {"@type": "AdministrativeArea", "name": "Territoire de Belfort"},
+    {"@type": "AdministrativeArea", "name": "Doubs"},
+    {"@type": "AdministrativeArea", "name": "Bourgogne-Franche-Comté"},
+    {"@type": "City", "name": "Ronchamp"},
+    {"@type": "City", "name": "Lure"},
+    {"@type": "City", "name": "Luxeuil-les-Bains"},
+    {"@type": "City", "name": "Vesoul"},
+    {"@type": "City", "name": "Héricourt"},
+    {"@type": "City", "name": "Belfort"},
+    {"@type": "City", "name": "Montbéliard"},
+    {"@type": "City", "name": "Besançon"}
   ],
-  "description": "Développeur web freelance spécialisé en Symfony & PHP. Création de sites vitrine et applications sur-mesure.",
+  "knowsAbout": ["Création de sites internet", "Site vitrine", "Prise de rendez-vous en ligne", "Application web sur-mesure", "Maintenance de sites web", "Symfony", "PHP"],
+  "description": "Agence web à Ronchamp (Haute-Saône) : création de sites internet, prise de rendez-vous en ligne, applications de gestion sur-mesure et maintenance pour les TPE et PME.",
   "priceRange": "€€",
   "sameAs": [
-    "{{ absolute_url(path('app_home')) }}"
+    "https://www.google.com/search?kgmid=/g/11xw8djf4l"
   ]
 }
 </script>
@@ -106,11 +87,10 @@
 		<div class="relative z-20 pointer-events-auto text-center px-6 content-grid w-full max-w-7xl">
 			<div class="title-section animate-fade-up animate-delay-100">
 				<div class="min-h-[120px] sm:min-h-[140px] lg:min-h-[180px] flex items-center justify-center">
-					<h1 class="text-3xl sm:text-4xl lg:text-6xl font-bold">
-						<span data-controller="typing" data-typing-phrases-value='["Développeur Full-Stack Symfony", "Créateur de solutions sur-mesure"]' class="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent" aria-label="Développeur web freelance Symfony & PHP en Haute-Saône (près de Belfort et Montbéliard)"></span>
-						<noscript>Développeur web freelance Symfony & PHP en Haute-Saône (près de Belfort et Montbéliard)</noscript>
+					<div class="text-3xl sm:text-4xl lg:text-6xl font-bold" aria-hidden="true">
+						<span data-controller="typing" data-typing-phrases-value='["Agence web en Haute-Saône", "Créateur de solutions sur-mesure"]' class="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent"></span>
 						<span class="border-r-2 border-white ml-1 animate-blink"></span>
-					</h1>
+					</div>
 				</div>
 			</div>
 
@@ -119,9 +99,9 @@
 					Je transforme vos idées en applications web performantes,<br class="hidden sm:block">
 					élégantes et évolutives avec les technologies modernes
 				</p>
-				<h2 class="text-xl sm:text-2xl lg:text-3xl text-gray-300 max-w-5xl mx-auto mt-4 leading-relaxed relative z-20 pointer-events-auto">
-					Création de sites internet et d'applications web sur-mesure en <strong class="text-white hover:text-cyan-400 transition-colors cursor-default">Haute-Saône</strong>, <strong class="text-white hover:text-purple-400 transition-colors cursor-default">Territoire de Belfort</strong> et dans toute la Franche-Comté.
-				</h2>
+				<h1 class="text-xl sm:text-2xl lg:text-3xl text-gray-300 max-w-5xl mx-auto mt-4 leading-relaxed relative z-20 pointer-events-auto">
+					<span class="text-white">Delnyx, agence web à Ronchamp</span> : création de sites internet et d'applications web sur-mesure en <strong class="text-white hover:text-cyan-400 transition-colors cursor-default">Haute-Saône</strong>, <strong class="text-white hover:text-purple-400 transition-colors cursor-default">Territoire de Belfort</strong> et dans toute la Bourgogne-Franche-Comté.
+				</h1>
 			</div>
 
 			<div class="cta-section animate-fade-up animate-delay-300">
@@ -181,7 +161,7 @@
 								{{ ux_icon('lucide:monitor', {class: 'w-8 h-8 text-blue-400'}) }}
 							</div>
 							<h3 class="text-2xl font-bold text-white mb-2">
-								Sites Vitrine
+								<a href="{{ path('app_service_page', {slug: 'creation-site-vitrine'}) }}" class="hover:underline underline-offset-4">Sites Vitrine</a>
 							</h3>
 						</div>
 						<p class="text-gray-300 text-center leading-relaxed">
@@ -201,7 +181,7 @@
 								{{ ux_icon('lucide:calendar-check', {class: 'w-8 h-8 text-cyan-400'}) }}
 							</div>
 							<h3 class="text-2xl font-bold text-white mb-2">
-								Prise de Rendez-vous
+								<a href="{{ path('app_service_page', {slug: 'prise-de-rendez-vous-en-ligne'}) }}" class="hover:underline underline-offset-4">Prise de Rendez-vous</a>
 							</h3>
 						</div>
 						<p class="text-gray-300 text-center leading-relaxed">
@@ -221,7 +201,7 @@
 								{{ ux_icon('lucide:database', {class: 'w-8 h-8 text-purple-400'}) }}
 							</div>
 							<h3 class="text-2xl font-bold text-white mb-2">
-								Applications de Gestion
+								<a href="{{ path('app_service_page', {slug: 'application-web-sur-mesure'}) }}" class="hover:underline underline-offset-4">Applications de Gestion</a>
 							</h3>
 						</div>
 						<p class="text-gray-300 text-center leading-relaxed">
@@ -241,7 +221,7 @@
 								{{ ux_icon('lucide:shield-check', {class: 'w-8 h-8 text-emerald-400'}) }}
 							</div>
 							<h3 class="text-2xl font-bold text-white mb-2">
-								Maintenance & Support
+								<a href="{{ path('app_service_page', {slug: 'maintenance-site-internet'}) }}" class="hover:underline underline-offset-4">Maintenance & Support</a>
 							</h3>
 						</div>
 						<p class="text-gray-300 text-center leading-relaxed">

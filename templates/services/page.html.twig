@@ -1,0 +1,151 @@
+{% extends 'layout/base.html.twig' %}
+
+{# Classes Tailwind ÉCRITES EN ENTIER : Tailwind ne génère que les classes qu'il lit
+   telles quelles dans les gabarits. Un `text-{{ couleur }}-400` ne produirait rien,
+   sans aucune erreur. #}
+{% set palette = {
+	blue:    {texte: 'text-blue-400',    puce: 'bg-blue-400',    fond: 'from-blue-500/20 to-blue-600/20'},
+	cyan:    {texte: 'text-cyan-400',    puce: 'bg-cyan-400',    fond: 'from-cyan-500/20 to-cyan-600/20'},
+	purple:  {texte: 'text-purple-400',  puce: 'bg-purple-400',  fond: 'from-purple-500/20 to-purple-600/20'},
+	emerald: {texte: 'text-emerald-400', puce: 'bg-emerald-400', fond: 'from-emerald-500/20 to-emerald-600/20'},
+} %}
+{% set c = palette[page.couleur] %}
+
+{% block title %}{{ page.titre }}{% endblock %}
+{% block meta_description %}{{ page.description }}{% endblock %}
+{% block canonical %}{{ url('app_service_page', {slug: slug}) }}{% endblock %}
+
+{% block schema_org %}
+<script type="application/ld+json">
+{{ {
+	'@context': 'https://schema.org',
+	'@graph': [
+		{
+			'@type': 'Service',
+			'name': page.nom,
+			'serviceType': page.nom,
+			'description': page.description,
+			'url': url('app_service_page', {slug: slug}),
+			'provider': {'@id': url('app_home') ~ '#entreprise', '@type': 'ProfessionalService', 'name': 'Delnyx', 'url': url('app_home')},
+			'areaServed': [
+				{'@type': 'AdministrativeArea', 'name': 'Haute-Saône'},
+				{'@type': 'AdministrativeArea', 'name': 'Territoire de Belfort'},
+				{'@type': 'AdministrativeArea', 'name': 'Doubs'},
+				{'@type': 'AdministrativeArea', 'name': 'Bourgogne-Franche-Comté'}
+			]
+		},
+		{
+			'@type': 'FAQPage',
+			'mainEntity': page.faq|map(q => {'@type': 'Question', 'name': q[0], 'acceptedAnswer': {'@type': 'Answer', 'text': q[1]}})
+		},
+		{
+			'@type': 'BreadcrumbList',
+			'itemListElement': [
+				{'@type': 'ListItem', 'position': 1, 'name': 'Accueil', 'item': url('app_home')},
+				{'@type': 'ListItem', 'position': 2, 'name': 'Services', 'item': url('app_services')},
+				{'@type': 'ListItem', 'position': 3, 'name': page.nom, 'item': url('app_service_page', {slug: slug})}
+			]
+		}
+	]
+}|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_PRETTY_PRINT'))|raw }}
+</script>
+{% endblock %}
+
+{% block body %}
+	<section class="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 section-transition">
+		<div class="absolute top-1/4 left-[2%] w-[120px] h-[120px] sm:w-[200px] sm:h-[200px] sm:left-[15%] rounded-full light-ambient opacity-20 z-10" style="background: radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%);"></div>
+		<div class="absolute bottom-1/4 right-[2%] w-[100px] h-[100px] sm:w-[150px] sm:h-[150px] sm:right-[15%] rounded-full light-ambient opacity-20 z-10" style="background: radial-gradient(circle, rgba(139,92,246,0.25) 0%, transparent 70%); animation-delay: 1s;"></div>
+
+		<div class="relative z-20 max-w-5xl mx-auto px-6 sm:px-8 text-center">
+			<nav aria-label="Fil d'Ariane" class="text-sm text-gray-400 mb-8">
+				<a href="{{ path('app_home') }}" class="hover:text-white">Accueil</a>
+				<span class="mx-2">/</span>
+				<a href="{{ path('app_services') }}" class="hover:text-white">Services</a>
+				<span class="mx-2">/</span>
+				<span class="text-gray-300">{{ page.nom }}</span>
+			</nav>
+			<div class="w-16 h-16 mx-auto mb-6 bg-gradient-to-br {{ c.fond }} rounded-2xl flex items-center justify-center icon-glow">
+				{{ ux_icon(page.icone, {class: 'w-8 h-8 ' ~ c.texte}) }}
+			</div>
+			<h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 text-balance"><span class="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent">{{ page.h1 }}</span></h1>
+			<p class="text-xl sm:text-2xl text-gray-300 max-w-3xl mx-auto">{{ page.accroche }}</p>
+		</div>
+	</section>
+
+	<section class="relative py-16 lg:py-24 overflow-hidden">
+		<div class="absolute inset-0 bg-gradient-to-b from-slate-800 to-slate-900"></div>
+		<div class="relative z-10 max-w-5xl mx-auto px-6 sm:px-8 space-y-12">
+
+			<div class="space-y-5 text-lg text-gray-300 leading-relaxed max-w-3xl">
+				{% for paragraphe in page.intro %}
+					<p>{{ paragraphe }}</p>
+				{% endfor %}
+			</div>
+
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+				<div class="glass-card backdrop-blur optimized-blur p-8">
+					<h2 class="text-xl font-bold {{ c.texte }} mb-4 flex items-center">
+						{{ ux_icon('lucide:users', {class: 'w-5 h-5 mr-2 ' ~ c.texte}) }}
+						Pour qui ?
+					</h2>
+					<ul class="space-y-2 text-gray-300">
+						{% for cible in page.pour %}
+							<li class="flex items-start"><span class="w-2 h-2 {{ c.puce }} rounded-full mr-3 mt-2 shrink-0"></span>{{ cible }}</li>
+						{% endfor %}
+					</ul>
+				</div>
+				<div class="glass-card backdrop-blur optimized-blur p-8">
+					<h2 class="text-xl font-bold text-green-400 mb-4 flex items-center">
+						{{ ux_icon('lucide:check-circle', {class: 'w-5 h-5 mr-2 text-green-400'}) }}
+						Ce qui est inclus
+					</h2>
+					<ul class="space-y-2 text-gray-300">
+						{% for element in page.inclus %}
+							<li class="flex items-start"><span class="w-2 h-2 bg-green-400 rounded-full mr-3 mt-2 shrink-0"></span>{{ element }}</li>
+						{% endfor %}
+					</ul>
+				</div>
+			</div>
+
+			<div>
+				<h2 class="text-2xl sm:text-3xl font-bold mb-6"><span class="gradient-text">Questions fréquentes</span></h2>
+				<div class="space-y-3">
+					{% for q in page.faq %}
+						<details class="glass-card optimized-blur p-5 group">
+							<summary class="cursor-pointer list-none flex items-center justify-between gap-4 text-white font-semibold">
+								{{ q[0] }}
+								{{ ux_icon('lucide:chevron-down', {class: 'w-5 h-5 shrink-0 text-gray-400 transition-transform group-open:rotate-180'}) }}
+							</summary>
+							<p class="text-gray-300 mt-3 leading-relaxed">{{ q[1] }}</p>
+						</details>
+					{% endfor %}
+				</div>
+			</div>
+
+			<div class="glass-card optimized-blur p-8 text-center">
+				<h2 class="text-2xl font-bold mb-3"><span class="gradient-text">Un projet en Haute-Saône, à Belfort ou à Montbéliard ?</span></h2>
+				<p class="text-gray-300 mb-6 max-w-2xl mx-auto">
+					Delnyx est installée à Ronchamp. Le premier échange est gratuit et sans engagement,
+					en présentiel, en visio ou par téléphone.
+					<a href="{{ path('app_zone') }}" class="text-blue-400 hover:text-white underline underline-offset-4">Voir la zone d'intervention</a>
+				</p>
+				<div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+					<a href="{{ path('app_contact') }}" class="btn-primary w-full sm:w-auto text-center">Demander un devis gratuit</a>
+					<a href="{{ path('app_price_simulator') }}" class="btn-secondary w-full sm:w-auto text-center">Estimer le prix</a>
+				</div>
+			</div>
+
+			<div>
+				<h2 class="text-2xl font-bold mb-4"><span class="gradient-text">Les autres services</span></h2>
+				<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+					{% for s, autre in autres %}
+						<a href="{{ path('app_service_page', {slug: s}) }}" class="glass-card optimized-blur p-5 flex items-center gap-3 text-gray-200 hover:text-white transition-colors">
+							{{ ux_icon(autre.icone, {class: 'w-5 h-5 shrink-0 ' ~ palette[autre.couleur].texte}) }}
+							<span class="font-semibold text-white">{{ autre.nom }}</span>
+						</a>
+					{% endfor %}
+				</div>
+			</div>
+		</div>
+	</section>
+{% endblock %}

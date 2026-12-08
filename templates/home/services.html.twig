@@ -1,9 +1,9 @@
 {# templates/home/services.html.twig #}
 {% extends 'layout/base.html.twig' %}
 
-{% block title %}Services de Développement Web | Delnyx - Sites Vitrine, Applications, Maintenance
+{% block title %}Création de sites internet & applications web en Haute-Saône | Delnyx
 {% endblock %}
-{% block meta_description %}Découvrez mes services de développement web : sites vitrine professionnels, prise de RDV en ligne, applications sur-mesure et maintenance. Freelance Symfony spécialisé.
+{% block meta_description %}Agence web en Haute-Saône : sites vitrine professionnels, prise de rendez-vous en ligne, applications sur-mesure et maintenance, pour les entreprises de Belfort, Montbéliard, Vesoul, Lure et toute la Bourgogne-Franche-Comté.
 {% endblock %}
 
 {% block body %}
@@ -27,6 +27,10 @@
 				</h1>
 				<p class="text-xl sm:text-2xl text-gray-300 max-w-3xl mx-auto scroll-animate animate-delay-200">
 					Des solutions web sur-mesure pour développer votre activité
+				</p>
+				<p class="text-base sm:text-lg text-gray-400 max-w-3xl mx-auto mt-4 scroll-animate animate-delay-200">
+					Création de sites internet et d'applications web pour les entreprises de Haute-Saône,
+					du Territoire de Belfort et du Doubs, depuis Ronchamp.
 				</p>
 			</div>
 		</div>
@@ -54,7 +58,7 @@
 								{{ ux_icon('lucide:monitor', {class: 'w-8 h-8 text-blue-400'}) }}
 							</div>
 							<div>
-								<h3 class="text-2xl font-bold text-white mb-1">Sites Vitrine</h3>
+								<h3 class="text-2xl font-bold text-white mb-1"><a href="{{ path('app_service_page', {slug: 'creation-site-vitrine'}) }}" class="hover:underline underline-offset-4">Sites Vitrine</a></h3>
 								<p class="text-blue-400 text-sm font-medium">Votre vitrine digitale 24h/24</p>
 							</div>
 						</div>
@@ -118,7 +122,7 @@
 								{{ ux_icon('lucide:calendar-check', {class: 'w-8 h-8 text-cyan-400'}) }}
 							</div>
 							<div>
-								<h3 class="text-2xl font-bold text-white mb-1">Prise de RDV</h3>
+								<h3 class="text-2xl font-bold text-white mb-1"><a href="{{ path('app_service_page', {slug: 'prise-de-rendez-vous-en-ligne'}) }}" class="hover:underline underline-offset-4">Prise de RDV</a></h3>
 								<p class="text-cyan-400 text-sm font-medium">Réservation automatisée</p>
 							</div>
 						</div>
@@ -180,7 +184,7 @@
 								{{ ux_icon('lucide:database', {class: 'w-8 h-8 text-purple-400'}) }}
 							</div>
 							<div>
-								<h3 class="text-2xl font-bold text-white mb-1">Applications de Gestion</h3>
+								<h3 class="text-2xl font-bold text-white mb-1"><a href="{{ path('app_service_page', {slug: 'application-web-sur-mesure'}) }}" class="hover:underline underline-offset-4">Applications de Gestion</a></h3>
 								<p class="text-purple-400 text-sm font-medium">Outils sur-mesure</p>
 							</div>
 						</div>
@@ -236,7 +240,7 @@
 								{{ ux_icon('lucide:shield-check', {class: 'w-8 h-8 text-emerald-400'}) }}
 							</div>
 							<div>
-								<h3 class="text-2xl font-bold text-white mb-1">Maintenance & Support</h3>
+								<h3 class="text-2xl font-bold text-white mb-1"><a href="{{ path('app_service_page', {slug: 'maintenance-site-internet'}) }}" class="hover:underline underline-offset-4">Maintenance & Support</a></h3>
 								<p class="text-emerald-400 text-sm font-medium">Votre tranquillité d'esprit</p>
 							</div>
 						</div>

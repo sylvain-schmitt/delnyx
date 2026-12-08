@@ -1,0 +1,100 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}Agence web en Haute-Saône, Territoire de Belfort et Doubs - Zone d'intervention | Delnyx{% endblock %}
+{% block meta_description %}Delnyx, agence web à Ronchamp, crée des sites internet et applications web pour les entreprises de Lure, Luxeuil-les-Bains, Héricourt, Vesoul, Belfort, Montbéliard, Besançon et toute la Bourgogne-Franche-Comté.{% endblock %}
+{% block canonical %}{{ url('app_zone') }}{% endblock %}
+
+{% block schema_org %}
+<script type="application/ld+json">
+{{ {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	'itemListElement': [
+		{'@type': 'ListItem', 'position': 1, 'name': 'Accueil', 'item': url('app_home')},
+		{'@type': 'ListItem', 'position': 2, 'name': "Zone d'intervention", 'item': url('app_zone')}
+	]
+}|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_PRETTY_PRINT'))|raw }}
+</script>
+{% endblock %}
+
+{% block body %}
+	<section class="relative py-20 lg:py-28 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 section-transition">
+		<div class="absolute top-1/4 left-[2%] w-[120px] h-[120px] sm:w-[200px] sm:h-[200px] sm:left-[15%] rounded-full light-ambient opacity-20 z-10" style="background: radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%);"></div>
+		<div class="relative z-20 max-w-5xl mx-auto px-6 sm:px-8 text-center">
+			<nav aria-label="Fil d'Ariane" class="text-sm text-gray-400 mb-8">
+				<a href="{{ path('app_home') }}" class="hover:text-white">Accueil</a>
+				<span class="mx-2">/</span>
+				<span class="text-gray-300">Zone d'intervention</span>
+			</nav>
+			<div class="w-16 h-16 mx-auto mb-6 bg-gradient-to-br from-blue-500/20 to-blue-600/20 rounded-2xl flex items-center justify-center icon-glow">
+				{{ ux_icon('lucide:map-pin', {class: 'w-8 h-8 text-blue-400'}) }}
+			</div>
+			<h1 class="text-4xl sm:text-5xl font-bold text-white mb-6 text-balance"><span class="bg-gradient-to-r from-blue-400 via-cyan-400 to-purple-500 bg-clip-text text-transparent">Agence web</span> en Haute-Saône, dans le Territoire de Belfort et le Doubs</h1>
+			<p class="text-xl text-gray-300 max-w-3xl mx-auto">
+				Delnyx est installée à Ronchamp, entre Lure et Belfort. Je crée des sites internet et des
+				applications web pour les entreprises du Nord Franche-Comté et de toute la Bourgogne-Franche-Comté.
+			</p>
+		</div>
+	</section>
+
+	<section class="relative py-16 lg:py-24 overflow-hidden">
+		<div class="absolute inset-0 bg-gradient-to-b from-slate-800 to-slate-900"></div>
+		<div class="relative z-10 max-w-5xl mx-auto px-6 sm:px-8 space-y-12">
+
+			<div class="space-y-5 text-lg text-gray-300 leading-relaxed max-w-3xl">
+				<p>
+					Travailler avec une agence web proche, c'est pouvoir se rencontrer pour lancer le projet, montrer
+					son atelier ou sa boutique, et avoir un interlocuteur qui connaît le tissu local. Les échanges se
+					font en présentiel, en visio ou par téléphone, selon ce qui vous arrange.
+				</p>
+				<p>
+					Pour une entreprise plus éloignée, en Côte-d'Or, dans le Jura ou ailleurs en Bourgogne-Franche-Comté,
+					tout le projet peut se mener à distance, du premier échange à la mise en ligne.
+				</p>
+			</div>
+
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+				{% set couleursDep = ['text-blue-400', 'text-cyan-400', 'text-purple-400'] %}
+				{% for dep in departements %}
+					<div class="glass-card backdrop-blur optimized-blur p-6">
+						<h2 class="text-xl font-bold {{ couleursDep[loop.index0 % 3] }} mb-4">{{ dep.nom }} <span class="text-gray-400 font-normal">({{ dep.code }})</span></h2>
+						<ul class="space-y-2 text-gray-300">
+							{% for ville in dep.villes %}
+								<li class="flex items-baseline justify-between gap-3">
+									<span>{{ ville.nom }}</span>
+									<span class="text-sm text-gray-400 tabular-nums shrink-0">{{ ville.km == 0 ? 'sur place' : 'environ ' ~ ville.km ~ ' km' }}</span>
+								</li>
+							{% endfor %}
+						</ul>
+					</div>
+				{% endfor %}
+			</div>
+			<p class="text-sm text-gray-400 -mt-6">Distances par la route depuis Ronchamp, arrondies.</p>
+
+			<div>
+				<h2 class="text-2xl font-bold mb-4"><span class="gradient-text">Ce que je réalise pour les entreprises de la région</span></h2>
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					{% for s, service in services %}
+						<a href="{{ path('app_service_page', {slug: s}) }}" class="glass-card optimized-blur p-5 text-gray-200 hover:text-white transition-colors">
+							<span class="font-semibold text-white">{{ service.nom }}</span>
+							<span class="block text-sm text-gray-400 mt-1">{{ service.accroche }}</span>
+						</a>
+					{% endfor %}
+				</div>
+			</div>
+
+			<div class="glass-card optimized-blur p-8 text-center">
+				<h2 class="text-2xl font-bold mb-3"><span class="gradient-text">Parlons de votre projet</span></h2>
+				<address class="not-italic text-gray-300 mb-6">
+					Delnyx, 2 rue Neuve, 70250 Ronchamp ·
+					<a href="tel:+33678312684" class="hover:text-white">06 78 31 26 84</a> ·
+					<a href="mailto:contact@delnyx.fr" class="hover:text-white">contact@delnyx.fr</a>
+				</address>
+				<div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+					<a href="{{ path('app_contact') }}" class="btn-primary w-full sm:w-auto text-center">Demander un devis gratuit</a>
+					<a href="{{ path('public_booking') }}" class="btn-secondary w-full sm:w-auto text-center">Prendre rendez-vous</a>
+				</div>
+			</div>
+		</div>
+	</section>
+{% endblock %}

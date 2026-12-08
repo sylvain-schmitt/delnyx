@@ -15,11 +15,20 @@
 					<img src="{{ asset('images/logo-delnyx.svg') }}" alt="Logo Delnyx" class="h-8 w-auto">
 				</div>
 				<p class="text-gray-300 leading-relaxed">
-					Développeur web freelance spécialisé en
-					<span class="text-blue-400">Symfony</span>
-					et technologies modernes. 
-																																																		                    Je transforme vos idées en applications web performantes et évolutives.
+					Agence web à Ronchamp, en Haute-Saône : création de sites internet et d'applications
+					web sur-mesure pour les entreprises de Bourgogne-Franche-Comté.
 				</p>
+				{# Coordonnées : nom, adresse et téléphone IDENTIQUES à la fiche Google
+				   Business Profile, au caractère près. Google recoupe les deux pour le
+				   classement local ; une adresse écrite différemment ici et là-bas compte
+				   comme une incohérence. #}
+				<address class="not-italic text-sm text-gray-300 space-y-1">
+					<p class="text-white font-medium">Delnyx</p>
+					<p>2 rue Neuve, 70250 Ronchamp</p>
+					<p><a href="tel:+33678312684" class="hover:text-white transition-colors duration-300">06 78 31 26 84</a></p>
+					<p><a href="mailto:contact@delnyx.fr" class="hover:text-white transition-colors duration-300">contact@delnyx.fr</a></p>
+					<p><a href="https://www.google.com/search?kgmid=/g/11xw8djf4l" target="_blank" rel="noopener" class="text-blue-400 hover:text-white transition-colors duration-300">Avis et fiche Google</a></p>
+				</address>
 				<div class="flex items-center justify-center md:justify-start space-x-2 text-sm text-gray-400 max-w-full">
 					<svg class="w-4 h-4 text-orange-400" fill="currentColor" viewbox="0 0 20 20">
 						<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
@@ -47,6 +56,9 @@
 					<a href="{{ path('app_contact') }}" class="block text-gray-300 hover:text-white transition-colors duration-300 {{ app.request.attributes.get('_route') == 'app_contact' ? 'text-blue-400' : '' }}">
 						Contact
 					</a>
+					<a href="{{ path('app_zone') }}" class="block text-gray-300 hover:text-white transition-colors duration-300 {{ app.request.attributes.get('_route') == 'app_zone' ? 'text-blue-400' : '' }}">
+						Zone d'intervention
+					</a>
 				</nav>
 			</div>
 
@@ -56,19 +68,19 @@
 				<div class="space-y-3 text-gray-300">
 					<div class="flex items-start justify-center md:justify-start space-x-2">
 						<div class="w-1.5 h-1.5 bg-cyan-400 rounded-full mt-2 flex-shrink-0"></div>
-						<span>Sites vitrine professionnels</span>
+						<a href="{{ path('app_service_page', {slug: 'creation-site-vitrine'}) }}" class="hover:text-white transition-colors duration-300">Sites vitrine professionnels</a>
 					</div>
 					<div class="flex items-start justify-center md:justify-start space-x-2">
 						<div class="w-1.5 h-1.5 bg-blue-400 rounded-full mt-2 flex-shrink-0"></div>
-						<span>Applications web sur-mesure</span>
+						<a href="{{ path('app_service_page', {slug: 'application-web-sur-mesure'}) }}" class="hover:text-white transition-colors duration-300">Applications web sur-mesure</a>
 					</div>
 					<div class="flex items-start justify-center md:justify-start space-x-2">
 						<div class="w-1.5 h-1.5 bg-purple-400 rounded-full mt-2 flex-shrink-0"></div>
-						<span>Systèmes de réservation</span>
+						<a href="{{ path('app_service_page', {slug: 'prise-de-rendez-vous-en-ligne'}) }}" class="hover:text-white transition-colors duration-300">Systèmes de réservation</a>
 					</div>
 					<div class="flex items-start justify-center md:justify-start space-x-2">
 						<div class="w-1.5 h-1.5 bg-orange-400 rounded-full mt-2 flex-shrink-0"></div>
-						<span>Maintenance & support</span>
+						<a href="{{ path('app_service_page', {slug: 'maintenance-site-internet'}) }}" class="hover:text-white transition-colors duration-300">Maintenance & support</a>
 					</div>
 				</div>
 			</div>
@@ -78,6 +90,11 @@
 				<h3 class="text-lg font-semibold text-white">Démarrons votre projet</h3>
 				<p class="text-gray-300 text-sm">
 					Prêt à donner vie à votre projet web ? Discutons de vos besoins et trouvons la solution idéale.
+				</p>
+				<p class="text-gray-400 text-xs leading-relaxed">
+					Intervention en Haute-Saône, dans le Territoire de Belfort et le Doubs :
+					Ronchamp, Lure, Luxeuil-les-Bains, Vesoul, Héricourt, Belfort, Montbéliard, Besançon.
+					<a href="{{ path('app_zone') }}" class="text-blue-400 hover:text-white">Voir la zone</a>
 				</p>
 				<a href="{{ path('app_contact') }}" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white font-medium rounded-lg hover:from-blue-600 hover:to-purple-600 transition-all duration-300 transform hover:-translate-y-0.5 mx-auto md:mx-0">
 					Commencer un projet
