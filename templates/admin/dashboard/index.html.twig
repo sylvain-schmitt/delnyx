@@ -125,6 +125,30 @@
 			</div>
 		</div>
 
+		{# Carte de visite NFC / QR (/carte) — ouvertures anonymes #}
+		{% if carte_stats is defined %}
+		<div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-6 hover:bg-white/15 transition-all duration-300 scroll-animate">
+			<div class="flex items-center justify-between gap-4">
+				<div>
+					<p class="text-white/60 text-sm font-medium">Carte de visite ouverte ce mois-ci</p>
+					<p class="text-3xl font-bold text-white">{{ carte_stats.mois.total }}</p>
+					<p class="text-white/60 text-sm mt-1">
+						{{ carte_stats.mois.nfc }} par la puce · {{ carte_stats.mois.qr }} par le QR code
+						· {{ carte_stats.total.total }} depuis le début
+					</p>
+				</div>
+				<div class="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center flex-none">
+					{{ ux_icon('lucide:smartphone', {class: 'w-6 h-6 text-blue-400'}) }}
+				</div>
+			</div>
+			<div class="mt-4">
+				<a href="{{ path('app_carte') }}" target="_blank" class="text-blue-400 text-sm font-medium hover:text-blue-300 transition-colors">
+					Voir la carte →
+				</a>
+			</div>
+		</div>
+		{% endif %}
+
 		{# Factures d'achats reçues (PA) #}
 		{% if purchase_stats is defined and (purchase_stats.total > 0 or purchase_stats.pending > 0) %}
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-6">

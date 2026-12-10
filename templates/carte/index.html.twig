@@ -1,0 +1,268 @@
+{#
+	Carte de visite numérique — /carte (puce NFC et QR code).
+	Page AUTONOME : ni menu, ni pied de page, ni Turbo, ni Tailwind. Elle doit
+	s'afficher en une fraction de seconde sur un téléphone qu'on vient d'approcher
+	de la carte, et ne dépendre d'aucune recompilation des styles du site.
+	Un seul thème, sombre, assumé : c'est celui de la marque.
+#}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>{{ prenom }} {{ nom }} — Delnyx</title>
+	<meta name="description" content="{{ prenom }} {{ nom }}, Delnyx — agence web à Ronchamp (Haute-Saône). Ajoutez le contact en un geste.">
+	{# Une carte de visite n'a rien à faire dans les résultats de recherche :
+	   elle concurrencerait l'accueil sur le nom de l'entreprise. #}
+	<meta name="robots" content="noindex, follow">
+	<meta name="theme-color" content="#0b1120">
+	<meta property="og:title" content="{{ prenom }} {{ nom }} — Delnyx">
+	<meta property="og:description" content="Agence web à Ronchamp (Haute-Saône)">
+	<meta property="og:image" content="{{ absolute_url(asset('images/carte/portrait.webp')) }}">
+	<link rel="icon" type="image/png" href="{{ asset('images/favicon/favicon-96x96.png') }}" sizes="96x96">
+	<link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon/apple-touch-icon.png') }}">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
+	<style>
+		:root {
+			--fond: #0b1120;
+			--surface: rgba(255, 255, 255, .06);
+			--surface-fort: rgba(255, 255, 255, .10);
+			--bord: rgba(255, 255, 255, .12);
+			--texte: #f1f5f9;
+			--doux: #a3b1c6;
+			--bleu: #3b82f6;
+			--violet: #8b5cf6;
+			--etoile: #fbbf24;
+			--titre: "Sora", ui-sans-serif, system-ui, sans-serif;
+			--corps: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+			color-scheme: dark;
+		}
+		* { box-sizing: border-box; }
+		html { -webkit-text-size-adjust: 100%; }
+		body {
+			margin: 0;
+			min-height: 100dvh;
+			background: var(--fond);
+			color: var(--texte);
+			font: 16px/1.5 var(--corps);
+			padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+			overflow-x: hidden;
+		}
+		/* Lumières d'ambiance de la marque, en dégradés radiaux : un flou CSS fixe
+		   coûte cher sur téléphone et Safari iOS le repeint mal. */
+		body::before {
+			content: "";
+			position: fixed;
+			inset: 0;
+			z-index: -1;
+			background:
+				radial-gradient(420px 320px at 12% 8%, rgba(59, 130, 246, .28), transparent 70%),
+				radial-gradient(380px 300px at 95% 45%, rgba(139, 92, 246, .22), transparent 70%),
+				radial-gradient(360px 280px at 20% 100%, rgba(59, 130, 246, .14), transparent 70%);
+		}
+		main { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+		.identite { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+		.portrait {
+			width: 132px; height: 132px; border-radius: 50%; padding: 3px; margin-bottom: 12px;
+			background: linear-gradient(135deg, var(--bleu), var(--violet));
+			box-shadow: 0 10px 40px rgba(59, 130, 246, .35);
+		}
+		.portrait img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; border: 3px solid var(--fond); }
+		h1 { font: 700 1.75rem/1.15 var(--titre); margin: 0; letter-spacing: -.01em; }
+		.role { margin: 0; color: var(--texte); font-weight: 500; }
+		.role b { background: linear-gradient(90deg, #60a5fa, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+		.lieu { margin: 0; color: var(--doux); font-size: .9rem; }
+
+		.bouton {
+			display: flex; align-items: center; justify-content: center; gap: 10px;
+			min-height: 56px; padding: 14px 18px; border-radius: 16px;
+			font: 600 1.02rem/1.2 var(--corps); text-decoration: none; color: var(--texte);
+			border: 1px solid var(--bord); background: var(--surface); cursor: pointer; width: 100%;
+			transition: transform .15s ease, background-color .15s ease;
+			-webkit-tap-highlight-color: transparent;
+		}
+		.bouton:active { transform: scale(.98); }
+		.bouton svg { width: 22px; height: 22px; flex: none; }
+		.bouton.principal { border: 0; background: linear-gradient(135deg, var(--bleu), var(--violet)); box-shadow: 0 8px 28px rgba(99, 102, 241, .4); }
+		.bouton.avis { flex-direction: column; gap: 4px; background: var(--surface-fort); }
+		.bouton.avis .etoiles { display: flex; gap: 3px; color: var(--etoile); }
+		.bouton.avis .etoiles svg { width: 18px; height: 18px; }
+		.actions-principales { display: flex; flex-direction: column; gap: 12px; }
+
+		.raccourcis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+		.raccourci {
+			display: flex; flex-direction: column; align-items: center; gap: 6px;
+			padding: 12px 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--bord);
+			color: var(--texte); text-decoration: none; font-size: .8rem; font-weight: 500;
+			-webkit-tap-highlight-color: transparent;
+		}
+		.raccourci svg { width: 22px; height: 22px; color: #93c5fd; }
+		.raccourci:active { transform: scale(.96); }
+
+		.coordonnees { margin: 0; padding: 0; list-style: none; border-radius: 16px; border: 1px solid var(--bord); background: var(--surface); }
+		.coordonnees li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; font-size: .92rem; }
+		.coordonnees li + li { border-top: 1px solid var(--bord); }
+		.coordonnees span { color: var(--doux); }
+		.coordonnees a { color: var(--texte); text-decoration: none; text-align: right; overflow-wrap: anywhere; }
+
+		h2 { font: 600 .75rem/1 var(--corps); letter-spacing: .1em; text-transform: uppercase; color: var(--doux); margin: 0 0 10px; }
+		.realisations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+		.realisation { display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; border: 1px solid var(--bord); background: var(--surface); }
+		.realisation img { width: 100%; height: 100%; object-fit: cover; display: block; }
+		.lien-portfolio { display: inline-block; margin-top: 10px; color: #93c5fd; text-decoration: none; font-size: .9rem; font-weight: 500; }
+
+		.partage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+		.partage .bouton { min-height: 48px; font-size: .95rem; }
+
+		footer { text-align: center; color: var(--doux); font-size: .8rem; }
+		footer a { color: var(--doux); }
+
+		dialog {
+			border: 0; border-radius: 22px; padding: 22px; width: min(340px, calc(100vw - 32px));
+			background: #ffffff; color: #0f172a; text-align: center;
+		}
+		dialog::backdrop { background: rgba(2, 6, 23, .75); }
+		dialog img { width: 100%; height: auto; display: block; }
+		dialog p { margin: 12px 0 16px; font-size: .95rem; }
+		dialog button { font: 600 1rem var(--corps); border: 0; border-radius: 12px; padding: 12px 22px; background: #0f172a; color: #fff; cursor: pointer; }
+
+		.toast {
+			position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+			background: #f1f5f9; color: #0f172a; padding: 10px 16px; border-radius: 12px; font-size: .9rem; font-weight: 500;
+			opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+		}
+		.toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+		a:focus-visible, button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+		@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+		@media (max-width: 360px) { .raccourci { font-size: .72rem; } h1 { font-size: 1.5rem; } }
+	</style>
+</head>
+<body>
+	<main>
+		<header class="identite">
+			<div class="portrait">
+				<img src="{{ asset('images/carte/portrait.webp') }}" alt="{{ prenom }} {{ nom }}" width="132" height="132">
+			</div>
+			<h1>{{ prenom }} {{ nom }}</h1>
+			<p class="role">{{ titre }} · <b>Delnyx</b></p>
+			<p class="lieu">Sites internet et applications web · Ronchamp, Haute-Saône</p>
+		</header>
+
+		<section class="actions-principales" aria-label="Actions">
+			<a class="bouton principal" href="{{ path('app_carte_vcard') }}">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+				Ajouter à mes contacts
+			</a>
+			<a class="bouton avis" href="{{ lien_avis }}" target="_blank" rel="noopener">
+				<span class="etoiles" aria-hidden="true">
+					{% for i in 1..5 %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>{% endfor %}
+				</span>
+				Laisser un avis Google
+			</a>
+		</section>
+
+		<nav class="raccourcis" aria-label="Me contacter">
+			<a class="raccourci" href="tel:{{ telephone }}">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+				Appeler
+			</a>
+			<a class="raccourci" href="mailto:{{ email }}">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+				E-mail
+			</a>
+			<a class="raccourci" href="{{ site }}">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+				Site
+			</a>
+			<a class="raccourci" href="{{ lien_itineraire }}" target="_blank" rel="noopener">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+				Itinéraire
+			</a>
+		</nav>
+
+		<ul class="coordonnees">
+			<li><span>Téléphone</span><a href="tel:{{ telephone }}">{{ telephone_affiche }}</a></li>
+			<li><span>E-mail</span><a href="mailto:{{ email }}">{{ email }}</a></li>
+			<li><span>Adresse</span><a href="{{ lien_itineraire }}" target="_blank" rel="noopener">{{ adresse }}</a></li>
+		</ul>
+
+		{% if realisations|length > 0 %}
+			<section aria-labelledby="titre-realisations">
+				<h2 id="titre-realisations">Quelques réalisations</h2>
+				<div class="realisations">
+					{% for projet in realisations %}
+						{% set image = projet.images|first %}
+						<a class="realisation" href="{{ projet.url ?: path('app_portfolio') }}"{% if projet.url %} target="_blank" rel="noopener"{% endif %}>
+							<img src="{{ image.imageUrl }}" alt="{{ image.altText ?? projet.titre }}" loading="lazy">
+						</a>
+					{% endfor %}
+				</div>
+				<a class="lien-portfolio" href="{{ path('app_portfolio') }}">Voir tout le portfolio →</a>
+			</section>
+		{% endif %}
+
+		<section class="partage" aria-label="Partager la carte">
+			<button type="button" class="bouton" id="bouton-partager">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+				Partager
+			</button>
+			<button type="button" class="bouton" id="bouton-qr">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+				QR code
+			</button>
+		</section>
+
+		<footer>
+			<a href="{{ site }}">delnyx.fr</a>
+		</footer>
+	</main>
+
+	<dialog id="fenetre-qr" aria-labelledby="legende-qr">
+		<img src="{{ asset('images/carte/qr-carte.svg') }}" alt="QR code de la carte de visite" width="280" height="280">
+		<p id="legende-qr">Faites scanner ce code pour ouvrir ma carte.</p>
+		<button type="button" id="fermer-qr">Fermer</button>
+	</dialog>
+
+	<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+	<script>
+		(function () {
+			var adresse = {{ url('app_carte')|json_encode|raw }};
+			var toast = document.getElementById('toast');
+			var minuterie;
+			function annoncer(texte) {
+				toast.textContent = texte;
+				toast.classList.add('visible');
+				clearTimeout(minuterie);
+				minuterie = setTimeout(function () { toast.classList.remove('visible'); }, 2500);
+			}
+
+			document.getElementById('bouton-partager').addEventListener('click', function () {
+				var donnees = { title: {{ (prenom ~ ' ' ~ nom ~ ' — Delnyx')|json_encode|raw }}, text: 'Ma carte de visite', url: adresse };
+				if (navigator.share) {
+					// Un refus ou une fermeture de la feuille de partage n'est pas une erreur à signaler.
+					navigator.share(donnees).catch(function () {});
+					return;
+				}
+				if (navigator.clipboard) {
+					navigator.clipboard.writeText(adresse).then(
+						function () { annoncer('Lien copié'); },
+						function () { annoncer(adresse); }
+					);
+				} else {
+					annoncer(adresse);
+				}
+			});
+
+			var fenetre = document.getElementById('fenetre-qr');
+			document.getElementById('bouton-qr').addEventListener('click', function () { fenetre.showModal(); });
+			document.getElementById('fermer-qr').addEventListener('click', function () { fenetre.close(); });
+			fenetre.addEventListener('click', function (e) { if (e.target === fenetre) { fenetre.close(); } });
+		})();
+	</script>
+</body>
+</html>

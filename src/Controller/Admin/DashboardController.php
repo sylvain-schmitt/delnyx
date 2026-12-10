@@ -29,7 +29,7 @@ class DashboardController extends AbstractController
     ) {}
 
     #[Route('/', name: 'dashboard')]
-    public function index(): Response
+    public function index(\App\Repository\CarteScanRepository $carteScanRepository): Response
     {
         // Nouvelles statistiques centralisées
         $cardStats = $this->dashboardService->getStatsForCards();
@@ -108,6 +108,11 @@ class DashboardController extends AbstractController
             'monthly_paid_history' => $monthlyPaidHistory,
             'google_events' => $googleEvents,
             'purchase_stats' => $purchaseStats,
+            // Ouvertures de la carte de visite (/carte) par la puce NFC ou le QR code.
+            'carte_stats' => [
+                'mois' => $carteScanRepository->compterDepuis(new \DateTimeImmutable('first day of this month 00:00')),
+                'total' => $carteScanRepository->compterDepuis(new \DateTimeImmutable('@0')),
+            ],
         ]);
     }
 }
