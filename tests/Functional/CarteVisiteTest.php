@@ -110,6 +110,36 @@ final class CarteVisiteTest extends WebTestCase
         self::assertStringContainsString('PHOTO;ENCODING=b;TYPE=JPEG:', $vcard);
     }
 
+    /**
+     * Photo d'iPhone 24 Mpx : sans relever la mémoire, GD faisait planter la page en prod.
+     * ⚠️ N'a de valeur qu'avec la limite de la prod : lancer phpunit avec -d memory_limit=128M.
+     */
+    public function testPhotoDeTelephoneVingtQuatreMegapixels(): void
+    {
+        $this->client->loginUser($this->admin());
+        $chemin = sys_get_temp_dir() . '/carte-test-iphone-' . uniqid() . '.jpg';
+        // Fabriquée dans un AUTRE processus : la créer ici consommerait déjà la mémoire testée.
+        shell_exec(sprintf(
+            '%s -d memory_limit=512M -r %s',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg('$i = imagecreatetruecolor(5712, 4284); imagejpeg($i, ' . var_export($chemin, true) . ', 80);'),
+        ));
+        self::assertFileExists($chemin);
+
+        $crawler = $this->client->request('GET', '/admin/cartes/new');
+        $form = $crawler->selectButton('Créer la carte')->form([
+            'carte_visite[prenom]' => 'Zz-test-Photo',
+            'carte_visite[nom]' => 'Iphone',
+        ]);
+        $form['carte_visite[fichierPhoto]']->upload($chemin);
+        $this->client->submit($form);
+        @unlink($chemin);
+
+        self::assertResponseRedirects();
+        $carte = $this->em->getRepository(CarteVisite::class)->findOneBy(['slug' => 'zz-test-photo-iphone']);
+        self::assertNotNull($carte?->getPhoto());
+    }
+
     public function testAdresseUniqueEtFigeeApresLaCreation(): void
     {
         $this->client->loginUser($this->admin());

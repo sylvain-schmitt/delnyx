@@ -30,6 +30,8 @@ class CarteVisiteController extends AbstractController
     private const COTE_PAGE = 400;
     /** Côté de la photo intégrée à la fiche contact : petite, la vCard reste légère. */
     private const COTE_VCARD = 256;
+    /** Au-delà, la mémoire demandée (≈ 350 Mo) n'est plus raisonnable pour une photo de profil. */
+    private const PIXELS_MAX = 50_000_000;
 
     public function __construct(
         private readonly CarteVisiteRepository $cartes,
@@ -142,6 +144,24 @@ class CarteVisiteController extends AbstractController
             return null;
         }
 
+        // Une photo d'iPhone fait 24 Mpx (5712 × 4284) : décompressée, elle pèse ~100 Mo,
+        // et la limite de PHP (128 Mo) faisait PLANTER la page (12/12/2026, en prod seulement :
+        // en dev la photo venait de l'ordinateur). On lit la taille AVANT de décoder, et on
+        // relève la mémoire juste pour ce traitement.
+        $dimensions = @getimagesize($fichier->getPathname());
+        if ($dimensions === false) {
+            return 'Image illisible : envoyez un JPEG ou un PNG.';
+        }
+        $pixels = $dimensions[0] * $dimensions[1];
+        if ($pixels > self::PIXELS_MAX) {
+            return sprintf('Image trop grande (%d × %d) : 50 mégapixels maximum.', $dimensions[0], $dimensions[1]);
+        }
+        // 5 octets par pixel (image décodée + marge de GD), plus de quoi faire tourner Symfony.
+        $besoin = (int) ceil(($pixels * 5 + 96 * 1024 * 1024) / 1048576);
+        if ($besoin > self::megaoctets((string) ini_get('memory_limit'))) {
+            ini_set('memory_limit', $besoin . 'M');
+        }
+
         $source = match ($fichier->getMimeType()) {
             'image/jpeg' => @imagecreatefromjpeg($fichier->getPathname()),
             'image/png' => @imagecreatefrompng($fichier->getPathname()),
@@ -198,6 +218,22 @@ class CarteVisiteController extends AbstractController
                 @unlink($chemin);
             }
         }
+    }
+
+    /** « 128M » → 128 ; « -1 » (illimité) → PHP_INT_MAX. */
+    private static function megaoctets(string $valeur): int
+    {
+        if ($valeur === '-1') {
+            return PHP_INT_MAX;
+        }
+        $n = (int) $valeur;
+
+        return match (strtoupper(substr(trim($valeur), -1))) {
+            'G' => $n * 1024,
+            'M' => $n,
+            'K' => intdiv($n, 1024),
+            default => intdiv($n, 1048576),
+        };
     }
 
     private function dossierPhotos(): string
