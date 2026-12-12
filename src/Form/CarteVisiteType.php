@@ -66,11 +66,16 @@ class CarteVisiteType extends AbstractType
                 'mapped' => false,
                 'required' => false,
                 // Sans ce filtre, l'iPhone envoie ses photos en HEIC, illisible par GD ; avec, il les convertit en JPEG.
-                'attr' => ['accept' => 'image/jpeg,image/png'],
-                'help' => 'JPEG ou PNG, 10 Mo maximum. Recadrée en carré, au centre. Sans photo, les initiales s\'affichent.',
+                'attr' => [
+                    'accept' => 'image/jpeg,image/png',
+                    // Réduite dans le navigateur avant l'envoi (assets/controllers/photo_reduite_controller.js)
+                    'data-controller' => 'photo-reduite',
+                    'data-action' => 'change->photo-reduite#reduire',
+                ],
+                'help' => 'JPEG ou PNG. Une photo de téléphone est réduite automatiquement avant l\'envoi. Recadrée en carré, au centre. Sans photo, les initiales s\'affichent.',
                 'constraints' => [new File(
-                    maxSize: '10M',
-                    maxSizeMessage: 'Photo trop lourde ({{ size }} {{ suffix }}) : 10 Mo maximum.',
+                    maxSize: '25M',
+                    maxSizeMessage: 'Photo trop lourde ({{ size }} {{ suffix }}) : 25 Mo maximum.',
                     mimeTypes: ['image/jpeg', 'image/png'],
                     mimeTypesMessage: 'Envoyez une image JPEG ou PNG.',
                 )],

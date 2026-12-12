@@ -63,6 +63,8 @@ final class CarteVisiteTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/cartes/new');
         self::assertResponseIsSuccessful();
+        // Réduction dans le navigateur branchée, et filtre qui fait convertir le HEIC par l'iPhone
+        self::assertSelectorExists('input[name="carte_visite[fichierPhoto]"][data-controller="photo-reduite"][accept="image/jpeg,image/png"]');
 
         $form = $crawler->selectButton('Créer la carte')->form([
             'carte_visite[prenom]' => 'Zz-test-Hélène',

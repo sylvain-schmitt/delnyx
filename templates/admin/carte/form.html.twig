@@ -117,7 +117,13 @@
 						{% if carte.photo %}
 							<img src="/uploads/cartes/{{ carte.photo }}" alt="Photo actuelle" class="w-24 h-24 rounded-full object-cover border border-white/20">
 						{% endif %}
-						{{ form_macros.simple_field(form, 'fichierPhoto') }}
+						{# Rendu à la main : le macro remplace les attributs du champ (accept, contrôleur de réduction) au lieu de les fusionner. #}
+						<div class="form-group">
+							{{ form_label(form.fichierPhoto, null, {'label_attr': {'class': 'form-label'}}) }}
+							{{ form_widget(form.fichierPhoto, {'attr': form.fichierPhoto.vars.attr|merge({'class': 'form-input' ~ (form.fichierPhoto.vars.errors|length ? ' is-invalid' : '')})}) }}
+							{{ form_help(form.fichierPhoto, {'help_attr': {'class': 'text-white/60 text-sm mt-1'}}) }}
+							{{ form_errors(form.fichierPhoto) }}
+						</div>
 						{% if carte.photo %}{{ ici.case_a_cocher(form.supprimerPhoto) }}{% else %}{% do form.supprimerPhoto.setRendered %}{% endif %}
 					</div>
 					<div class="grid grid-cols-2 gap-4">
