@@ -41,8 +41,12 @@
 
 		{# Additional SEO #}
 		<meta name="google-site-verification" content="I8Tmiz7luvHrxagDrHZvstTKfqxbBLCkU6kstBmBSYU"/>
-		<meta name="robots" content="{% block robots %}index, follow{% endblock %}">
-		<link rel="canonical" href="{% block canonical %}{{ app.request.uri }}{% endblock %}">
+		{# Adresse officielle SANS paramètres, et toute adresse à paramètres hors de l'index (12/12/2026).
+		   Avant, la canonique reprenait l'adresse complète : chaque jour du calendrier (/booking?date=…),
+		   chaque créneau (/booking/confirm?start=…) et chaque filtre du portfolio devenait une page
+		   à part — 165 des 172 pages indexées par Google, contre 7 vraies pages. #}
+		<meta name="robots" content="{% block robots %}{{ app.request.queryString ? 'noindex, follow' : 'index, follow' }}{% endblock %}">
+		<link rel="canonical" href="{% block canonical %}{{ app.request.schemeAndHttpHost ~ app.request.baseUrl ~ app.request.pathInfo }}{% endblock %}">
 
 		{# Structured Data (JSON-LD) #}
 		{% block schema_org %}{% endblock %}

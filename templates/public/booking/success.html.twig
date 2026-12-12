@@ -3,6 +3,9 @@
 {% block title %}Rendez-vous confirmé - Delnyx
 {% endblock %}
 
+{# Étape du parcours de réservation : rien à faire dans Google. #}
+{% block robots %}noindex, nofollow{% endblock %}
+
 {% block body %}
 	<div class="min-h-screen bg-slate-950 flex items-center justify-center p-4">
 		<div class="max-w-md w-full text-center">

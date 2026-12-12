@@ -72,7 +72,7 @@
 					{% else %}
 						<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
 							{% for slot in slots %}
-								<a href="{{ path('public_booking_confirm', {start: slot.start|date('Y-m-d H:i:s'), end: slot.end|date('Y-m-d H:i:s')}) }}" class="p-4 bg-white/5 border border-white/10 rounded-xl text-center group hover:bg-blue-600/10 hover:border-blue-500/50 transition-all">
+								<a href="{{ path('public_booking_confirm', {start: slot.start|date('Y-m-d H:i:s'), end: slot.end|date('Y-m-d H:i:s')}) }}" rel="nofollow" class="p-4 bg-white/5 border border-white/10 rounded-xl text-center group hover:bg-blue-600/10 hover:border-blue-500/50 transition-all">
 									<span class="block text-white font-bold group-hover:text-blue-400">{{ slot.start|date('H:i') }}</span>
 									<span class="text-[10px] text-slate-500 uppercase tracking-wider">30 min</span>
 								</a>
