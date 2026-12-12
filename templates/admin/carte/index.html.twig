@@ -1,0 +1,72 @@
+{% extends 'admin/layout/base.html.twig' %}
+
+{% block title %}Cartes de visite - Administration Delnyx{% endblock %}
+
+{% block page_title %}Cartes de visite{% endblock %}
+
+{% block body %}
+	<div class="space-y-6">
+		<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 scroll-animate">
+			<div>
+				<h1 class="text-2xl font-bold text-white">Cartes de visite</h1>
+				<p class="text-white/60 mt-1">{{ cartes|length }} carte(s) client · la vôtre reste sur <a href="{{ path('app_carte') }}" target="_blank" class="text-blue-400 hover:text-blue-300">/carte</a></p>
+			</div>
+			<a href="{{ path('admin_carte_new') }}" class="btn-primary flex items-center gap-2">
+				{{ ux_icon('lucide:plus', {class: 'w-4 h-4'}) }}
+				Nouvelle carte
+			</a>
+		</div>
+
+		{% if cartes|length > 0 %}
+			<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+				{% for carte in cartes %}
+					<div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-6 flex flex-col gap-4 scroll-animate">
+						<div class="flex items-center gap-3 min-w-0">
+							<div class="w-12 h-12 flex-shrink-0 rounded-full p-0.5" style="background: linear-gradient(135deg, {{ carte.couleurPrincipale }}, {{ carte.couleurSecondaire }});">
+								{% if carte.photo %}
+									<img src="/uploads/cartes/{{ carte.photo }}" alt="" class="w-full h-full rounded-full object-cover">
+								{% else %}
+									<span class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-white font-bold">{{ carte.initiales }}</span>
+								{% endif %}
+							</div>
+							<div class="min-w-0">
+								<h3 class="text-base font-semibold text-white truncate">{{ carte.nomComplet }}</h3>
+								<p class="text-sm text-white/60 truncate">{{ [carte.titre, carte.entreprise]|filter(v => v)|join(' · ') ?: '—' }}</p>
+							</div>
+						</div>
+
+						<div class="space-y-1 text-sm text-white/80 flex-grow">
+							<p><span class="text-white/60">Adresse :</span> <code class="text-xs bg-white/10 px-2 py-0.5 rounded">/c/{{ carte.slug }}</code></p>
+							<p><span class="text-white/60">Ouvertures :</span> <span class="font-semibold">{{ ouvertures[carte.id] ?? 0 }}</span></p>
+							<p>
+								{% if carte.active %}
+									<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-500/20 text-green-300">Active</span>
+								{% else %}
+									<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-white/10 text-white/60">Désactivée</span>
+								{% endif %}
+								{% if carte.client %}<span class="text-white/60 ml-2">{{ carte.client.nomComplet }}</span>{% endif %}
+							</p>
+						</div>
+
+						<div class="flex flex-col xl:flex-row gap-2">
+							<a href="{{ path('app_carte_client', {slug: carte.slug}) }}" target="_blank" class="flex-1 btn-secondary text-center text-sm py-2 flex items-center justify-center gap-1">
+								{{ ux_icon('lucide:eye', {class: 'w-4 h-4'}) }} Voir
+							</a>
+							<a href="{{ path('admin_carte_edit', {id: carte.id}) }}" class="flex-1 btn-secondary text-center text-sm py-2 flex items-center justify-center gap-1">
+								{{ ux_icon('lucide:pencil', {class: 'w-4 h-4'}) }} Modifier
+							</a>
+							<button type="button" data-action="click->confirm-modal#open" data-url="{{ path('admin_carte_delete', {id: carte.id}) }}" data-method="POST" data-csrf-token="{{ csrf_token('delete' ~ carte.id) }}" data-item-name="cette carte" data-message="Supprimer la carte de {{ carte.nomComplet }} ? Les cartes déjà distribuées ne s'ouvriront plus. Pour une simple pause, désactivez-la plutôt." class="flex-1 btn-danger text-center text-sm py-2 flex items-center justify-center gap-1">
+								{{ ux_icon('lucide:trash-2', {class: 'w-4 h-4'}) }} Supprimer
+							</button>
+						</div>
+					</div>
+				{% endfor %}
+			</div>
+		{% else %}
+			<div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-10 text-center">
+				<p class="text-white font-semibold">Aucune carte client pour l'instant</p>
+				<p class="text-white/60 mt-1">Créez la première : prénom, nom, coordonnées et couleurs suffisent.</p>
+			</div>
+		{% endif %}
+	</div>
+{% endblock %}

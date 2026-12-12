@@ -1,0 +1,152 @@
+{% extends 'admin/layout/base.html.twig' %}
+{% import 'admin/macros/form_fields.html.twig' as form_macros %}
+
+{% block title %}{{ title }} - Administration Delnyx{% endblock %}
+
+{% block page_title %}{{ title }}{% endblock %}
+
+{% macro case_a_cocher(champ) %}
+	<div class="form-group">
+		<label class="flex items-center gap-3 text-white cursor-pointer">
+			{{ form_widget(champ, {'attr': {'class': 'w-5 h-5 rounded border-white/30 bg-white/10'}}) }}
+			<span>{{ champ.vars.label }}</span>
+		</label>
+		{{ form_help(champ, {'help_attr': {'class': 'text-white/60 text-sm mt-1'}}) }}
+		{{ form_errors(champ) }}
+	</div>
+{% endmacro %}
+
+{% block body %}
+	{% import _self as ici %}
+	<div class="space-y-6">
+		<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 scroll-animate">
+			<div>
+				<h1 class="text-2xl font-bold text-white">{{ title }}</h1>
+				<nav class="flex items-center space-x-2 text-sm text-white/60 mt-1">
+					<a href="{{ path('admin_dashboard') }}" class="hover:text-white transition-colors duration-200">Dashboard</a>
+					<span>{{ ux_icon('lucide:chevron-right', {class: 'w-4 h-4'}) }}</span>
+					<a href="{{ path('admin_carte_index') }}" class="hover:text-white transition-colors duration-200">Cartes de visite</a>
+					<span>{{ ux_icon('lucide:chevron-right', {class: 'w-4 h-4'}) }}</span>
+					<span class="text-white">{{ carte.id ? carte.nomComplet : 'Nouvelle' }}</span>
+				</nav>
+			</div>
+			<div class="flex gap-3">
+				{% if carte.id %}
+					<a href="{{ path('app_carte_client', {slug: carte.slug}) }}" target="_blank" class="btn-secondary flex items-center gap-2">
+						{{ ux_icon('lucide:external-link', {class: 'w-4 h-4'}) }}
+						Voir la carte
+					</a>
+				{% endif %}
+				<a href="{{ path('admin_carte_index') }}" class="btn-secondary flex items-center gap-2">
+					{{ ux_icon('lucide:arrow-left', {class: 'w-4 h-4'}) }}
+					Retour
+				</a>
+			</div>
+		</div>
+
+		{% if adresse_nfc %}
+			{# Ce qu'il faut pour fabriquer la carte physique : l'adresse de la puce et le QR du dos. #}
+			<div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-6 space-y-4">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h3 class="text-lg font-semibold text-white flex items-center gap-2">
+						{{ ux_icon('lucide:smartphone', {class: 'w-5 h-5'}) }}
+						Fabriquer la carte
+					</h3>
+					{% if stats is defined %}
+						<p class="text-sm text-white/70">
+							<span class="font-semibold text-white">{{ stats.mois.total }}</span> ouverture(s) ce mois-ci
+							({{ stats.mois.nfc }} puce · {{ stats.mois.qr }} QR) · {{ stats.total.total }} depuis le début
+						</p>
+					{% endif %}
+				</div>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+					<div>
+						<p class="text-white/60 mb-1">Adresse à écrire dans la puce NFC (NFC Tools → Écrire → URL)</p>
+						<code class="block bg-white/10 text-white px-3 py-2 rounded break-all select-all">{{ adresse_nfc }}</code>
+					</div>
+					<div>
+						<p class="text-white/60 mb-1">Adresse du QR code au dos</p>
+						<code class="block bg-white/10 text-white px-3 py-2 rounded break-all select-all">{{ adresse_qr }}</code>
+						<a href="{{ path('admin_carte_qr', {id: carte.id}) }}" class="inline-flex items-center gap-1 mt-2 text-blue-400 hover:text-blue-300">
+							{{ ux_icon('lucide:download', {class: 'w-4 h-4'}) }}
+							Télécharger le QR code (SVG)
+						</a>
+					</div>
+				</div>
+			</div>
+		{% endif %}
+
+		<div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-6">
+			{{ form_start(form, {'attr': {'class': 'space-y-8', 'novalidate': 'novalidate'}}) }}
+
+			{% if form.vars.errors|length > 0 %}
+				<div class="rounded-lg border border-red-400/40 bg-red-500/10 px-4 py-3 text-red-200">{{ form_errors(form) }}</div>
+			{% endif %}
+
+			<div class="space-y-4">
+				<h3 class="text-lg font-semibold text-white">Identité</h3>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					{{ form_macros.simple_field(form, 'prenom') }}
+					{{ form_macros.simple_field(form, 'nom') }}
+					{{ form_macros.simple_field(form, 'titre') }}
+					{{ form_macros.simple_field(form, 'entreprise') }}
+				</div>
+				{{ form_macros.simple_field(form, 'accroche') }}
+			</div>
+
+			<div class="space-y-4">
+				<h3 class="text-lg font-semibold text-white">Coordonnées</h3>
+				<p class="text-sm text-white/60">Un champ laissé vide n'apparaît pas sur la carte.</p>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					{{ form_macros.simple_field(form, 'telephone') }}
+					{{ form_macros.simple_field(form, 'email') }}
+				</div>
+				{{ form_macros.simple_field(form, 'site') }}
+				<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+					{{ form_macros.simple_field(form, 'rue') }}
+					{{ form_macros.simple_field(form, 'codePostal') }}
+					{{ form_macros.simple_field(form, 'ville') }}
+				</div>
+				{{ form_macros.simple_field(form, 'googlePlaceId') }}
+			</div>
+
+			<div class="space-y-4">
+				<h3 class="text-lg font-semibold text-white">Apparence</h3>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+					<div class="space-y-3">
+						{% if carte.photo %}
+							<img src="/uploads/cartes/{{ carte.photo }}" alt="Photo actuelle" class="w-24 h-24 rounded-full object-cover border border-white/20">
+						{% endif %}
+						{{ form_macros.simple_field(form, 'fichierPhoto') }}
+						{% if carte.photo %}{{ ici.case_a_cocher(form.supprimerPhoto) }}{% else %}{% do form.supprimerPhoto.setRendered %}{% endif %}
+					</div>
+					<div class="grid grid-cols-2 gap-4">
+						{{ form_macros.simple_field(form, 'couleurPrincipale') }}
+						{{ form_macros.simple_field(form, 'couleurSecondaire') }}
+					</div>
+				</div>
+			</div>
+
+			<div class="space-y-4">
+				<h3 class="text-lg font-semibold text-white">Suivi</h3>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					{{ form_macros.simple_field(form, 'client', 'select') }}
+					{{ ici.case_a_cocher(form.active) }}
+				</div>
+			</div>
+
+			<div class="flex flex-col sm:flex-row gap-3 pt-6 border-t border-white/20">
+				<button type="submit" class="btn-primary flex items-center justify-center gap-2">
+					{{ ux_icon('lucide:save', {class: 'w-4 h-4'}) }}
+					{{ carte.id ? 'Enregistrer' : 'Créer la carte' }}
+				</button>
+				<a href="{{ path('admin_carte_index') }}" class="btn-secondary flex items-center justify-center gap-2">
+					{{ ux_icon('lucide:x', {class: 'w-4 h-4'}) }}
+					Annuler
+				</a>
+			</div>
+
+			{{ form_end(form) }}
+		</div>
+	</div>
+{% endblock %}

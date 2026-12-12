@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Une ouverture de la carte de visite (/carte) depuis la puce NFC ou le QR code.
+ * Une ouverture d'une carte de visite (/carte ou /c/{slug}) depuis la puce NFC ou le QR code.
  *
  * Volontairement ANONYME : ni IP, ni navigateur, ni identifiant. On veut savoir
  * combien de fois la carte sert, pas qui l'ouvre — rien ici n'est une donnée
@@ -33,10 +33,21 @@ class CarteScan
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(string $source)
+    /** Carte d'un client ; NULL = ma propre carte (/carte). */
+    #[ORM\ManyToOne(targetEntity: CarteVisite::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?CarteVisite $carte = null;
+
+    public function __construct(string $source, ?CarteVisite $carte = null)
     {
         $this->source = $source;
+        $this->carte = $carte;
         $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function getCarte(): ?CarteVisite
+    {
+        return $this->carte;
     }
 
     public function getId(): ?int

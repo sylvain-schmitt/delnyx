@@ -55,6 +55,9 @@ RUN echo "opcache.enable=1\n\
     opcache.validate_timestamps=1\n\
     opcache.revalidate_freq=0" > /usr/local/etc/php/conf.d/opcache.ini
 
+# Envoi de photos prises au téléphone (plusieurs Mo) — voir client_max_body_size dans docker/nginx/app.conf
+RUN printf "upload_max_filesize = 10M\npost_max_size = 12M\n" > /usr/local/etc/php/conf.d/uploads.ini
+
 # Configuration de la timezone PHP
 RUN echo "date.timezone = Europe/Paris" > /usr/local/etc/php/conf.d/timezone.ini
 

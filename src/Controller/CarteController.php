@@ -5,22 +5,30 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\CarteScan;
+use App\Entity\CarteVisite;
+use App\Repository\CarteVisiteRepository;
 use App\Repository\CompanySettingsRepository;
 use App\Repository\ProjectRepository;
+use App\Service\CarteVue;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Carte de visite numérique — ouverte par la puce NFC ou le QR code.
+ * Cartes de visite numériques — ouvertes par la puce NFC ou le QR code.
  *
- * ⚠️ L'adresse /carte est ÉCRITE SUR LES PUCES déjà distribuées : elle ne doit
- * jamais changer. Tout le reste (texte, photo, numéro) se modifie ici librement.
- * La puce pointe vers /carte?src=nfc, le QR vers /carte?src=qr.
+ * - /carte        : MA carte. ⚠️ Adresse ÉCRITE SUR LES PUCES déjà distribuées.
+ * - /c/{slug}     : la carte d'un client (gérée dans l'admin). ⚠️ Même règle : le slug
+ *                   est dans la puce et le QR imprimé, il ne doit plus changer après livraison.
+ *
+ * La puce pointe vers ?src=nfc, le QR vers ?src=qr : l'ouverture est comptée, puis on
+ * renvoie vers l'adresse nue pour qu'un rechargement ou un partage ne recompte pas.
+ * Les deux pages partagent le gabarit templates/carte/_page.html.twig.
  */
 final class CarteController extends AbstractController
 {
@@ -38,20 +46,19 @@ final class CarteController extends AbstractController
     /** Repli si l'identifiant de la fiche Google n'est pas renseigné en base. */
     private const FICHE_GOOGLE = 'https://www.google.com/search?kgmid=/g/11xw8djf4l';
 
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly CarteVue $carteVue,
+    ) {}
+
     #[Route('/carte', name: 'app_carte', methods: ['GET'])]
     public function index(
         Request $request,
-        EntityManagerInterface $em,
         CompanySettingsRepository $settingsRepository,
         ProjectRepository $projectRepository,
+        AssetMapperInterface $assetMapper,
     ): Response {
-        // On compte l'ouverture, puis on renvoie vers l'adresse nue : un
-        // rechargement ou un partage ne recompte pas, et le lien partagé reste propre.
-        $source = $request->query->get('src');
-        if (\in_array($source, CarteScan::SOURCES, true)) {
-            $em->persist(new CarteScan($source));
-            $em->flush();
-
+        if ($this->compterOuverture($request, null)) {
             return $this->redirectToRoute('app_carte');
         }
 
@@ -66,77 +73,110 @@ final class CarteController extends AbstractController
             static fn ($p) => $p->getImages()->count() > 0,
         )), 0, 3);
 
-        return $this->render('carte/index.html.twig', [
+        $c = $this->carteVue->construire([
             'prenom' => self::PRENOM,
             'nom' => self::NOM,
             'titre' => self::TITRE,
+            'entreprise' => 'Delnyx',
+            'accroche' => 'Sites internet et applications web · Ronchamp, Haute-Saône',
             'telephone' => self::TELEPHONE,
             'telephone_affiche' => self::TELEPHONE_AFFICHE,
             'email' => self::EMAIL,
             'site' => self::SITE,
-            'adresse' => self::RUE . ', ' . self::CODE_POSTAL . ' ' . self::VILLE,
+            'rue' => self::RUE,
+            'code_postal' => self::CODE_POSTAL,
+            'ville' => self::VILLE,
             'lien_avis' => $lienAvis,
-            'lien_itineraire' => 'https://www.google.com/maps/dir/?api=1&destination='
-                . rawurlencode('Delnyx, ' . self::RUE . ', ' . self::CODE_POSTAL . ' ' . self::VILLE),
+            'photo_url' => $assetMapper->getPublicPath('images/carte/portrait.webp'),
+            'couleur1' => '#3b82f6',
+            'couleur2' => '#8b5cf6',
+            'texte_accent' => '#ffffff',
+            'page_url' => $this->generateUrl('app_carte', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'vcard_url' => $this->generateUrl('app_carte_vcard'),
+            'description' => self::PRENOM . ' ' . self::NOM . ', Delnyx — agence web à Ronchamp (Haute-Saône). Ajoutez le contact en un geste.',
+        ]);
+
+        return $this->render('carte/index.html.twig', [
+            'c' => $c,
             'realisations' => $realisations,
         ]);
     }
 
-    /**
-     * Fiche contact (vCard 3.0) avec la photo intégrée : le visage s'affiche
-     * dans le répertoire de la personne, sur iPhone comme sur Android.
-     */
     #[Route('/carte/contact.vcf', name: 'app_carte_vcard', methods: ['GET'])]
     public function vcard(AssetMapperInterface $assetMapper): Response
     {
-        $lignes = [
-            'BEGIN:VCARD',
-            'VERSION:3.0',
-            'N:' . self::NOM . ';' . self::PRENOM . ';;;',
-            'FN:' . self::PRENOM . ' ' . self::NOM,
-            'ORG:Delnyx',
-            'TITLE:' . self::TITRE,
-            'TEL;TYPE=CELL,VOICE:' . self::TELEPHONE,
-            'EMAIL;TYPE=INTERNET,WORK:' . self::EMAIL,
-            'URL:' . self::SITE,
-            'ADR;TYPE=WORK:;;' . self::RUE . ';' . self::VILLE . ';;' . self::CODE_POSTAL . ';France',
-            'NOTE:Création de sites internet et applications web sur mesure.',
-        ];
-
-        $photo = $assetMapper->getAsset('images/carte/portrait-vcard.jpg');
-        if ($photo !== null) {
-            $lignes[] = 'PHOTO;ENCODING=b;TYPE=JPEG:' . base64_encode((string) file_get_contents($photo->sourcePath));
-        }
-        $lignes[] = 'END:VCARD';
-
-        $contenu = implode("\r\n", array_map(self::replier(...), $lignes)) . "\r\n";
-
-        $reponse = new Response($contenu);
-        $reponse->headers->set('Content-Type', 'text/vcard; charset=utf-8');
-        $reponse->headers->set('Content-Disposition', $reponse->headers->makeDisposition(
-            ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            'sylvain-schmitt-delnyx.vcf',
-        ));
-
-        return $reponse;
+        return $this->carteVue->vcard([
+            'prenom' => self::PRENOM,
+            'nom' => self::NOM,
+            'entreprise' => 'Delnyx',
+            'titre' => self::TITRE,
+            'telephone' => self::TELEPHONE,
+            'email' => self::EMAIL,
+            'site' => self::SITE,
+            'rue' => self::RUE,
+            'code_postal' => self::CODE_POSTAL,
+            'ville' => self::VILLE,
+            'note' => 'Création de sites internet et applications web sur mesure.',
+            'photo_chemin' => $assetMapper->getAsset('images/carte/portrait-vcard.jpg')?->sourcePath,
+            'nom_fichier' => 'sylvain-schmitt-delnyx.vcf',
+        ]);
     }
 
-    /**
-     * La norme vCard limite une ligne à 75 octets : la suite passe à la ligne
-     * suivante, précédée d'une espace. mb_strcut ne coupe jamais un caractère accentué.
-     */
-    private static function replier(string $ligne): string
+    #[Route('/c/{slug}', name: 'app_carte_client', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'])]
+    public function client(Request $request, string $slug, CarteVisiteRepository $cartes): Response
     {
-        $morceaux = [];
-        $largeur = 75;
-        while (\strlen($ligne) > $largeur) {
-            $morceau = mb_strcut($ligne, 0, $largeur, 'UTF-8');
-            $morceaux[] = $morceau;
-            $ligne = substr($ligne, \strlen($morceau));
-            $largeur = 74; // les lignes de suite commencent par l'espace
+        $carte = $this->trouver($cartes, $slug);
+        if (!$carte->isActive()) {
+            return $this->render('carte/inactive.html.twig', [], new Response('', Response::HTTP_GONE));
         }
-        $morceaux[] = $ligne;
+        if ($this->compterOuverture($request, $carte)) {
+            return $this->redirectToRoute('app_carte_client', ['slug' => $slug]);
+        }
 
-        return implode("\r\n ", $morceaux);
+        return $this->render('carte/client.html.twig', ['c' => $this->carteVue->depuisCarte($carte)]);
+    }
+
+    #[Route('/c/{slug}/contact.vcf', name: 'app_carte_client_vcard', requirements: ['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'])]
+    public function clientVcard(string $slug, CarteVisiteRepository $cartes): Response
+    {
+        $carte = $this->trouver($cartes, $slug);
+        if (!$carte->isActive()) {
+            throw new NotFoundHttpException();
+        }
+        $photo = $carte->getPhoto();
+
+        return $this->carteVue->vcard([
+            'prenom' => $carte->getPrenom() ?? '',
+            'nom' => $carte->getNom() ?? '',
+            'entreprise' => $carte->getEntreprise(),
+            'titre' => $carte->getTitre(),
+            'telephone' => $carte->getTelephoneInternational(),
+            'email' => $carte->getEmail(),
+            'site' => $carte->getSite(),
+            'rue' => $carte->getRue(),
+            'code_postal' => $carte->getCodePostal(),
+            'ville' => $carte->getVille(),
+            'note' => $carte->getAccroche(),
+            'photo_chemin' => $photo ? $this->getParameter('kernel.project_dir') . '/public/uploads/cartes/vcard-' . pathinfo($photo, PATHINFO_FILENAME) . '.jpg' : null,
+            'nom_fichier' => $carte->getSlug() . '.vcf',
+        ]);
+    }
+
+    private function trouver(CarteVisiteRepository $cartes, string $slug): CarteVisite
+    {
+        return $cartes->findOneBy(['slug' => $slug]) ?? throw new NotFoundHttpException('Carte inconnue');
+    }
+
+    /** Vrai si l'ouverture vient d'être comptée : l'appelant renvoie alors vers l'adresse nue. */
+    private function compterOuverture(Request $request, ?CarteVisite $carte): bool
+    {
+        $source = $request->query->get('src');
+        if (!\in_array($source, CarteScan::SOURCES, true)) {
+            return false;
+        }
+        $this->em->persist(new CarteScan($source, $carte));
+        $this->em->flush();
+
+        return true;
     }
 }
