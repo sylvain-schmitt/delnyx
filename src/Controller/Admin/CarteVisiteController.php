@@ -44,7 +44,31 @@ class CarteVisiteController extends AbstractController
         return $this->render('admin/carte/index.html.twig', [
             'cartes' => $this->cartes->findBy([], ['createdAt' => 'DESC']),
             'ouvertures' => $scans->compterParCarte(),
+            // MA carte (/carte) n'est pas une CarteVisite : ses adresses sont rappelées ici pour
+            // pouvoir réécrire une puce sans fouiller le code (13/12/2026).
+            'ma_carte' => [
+                'adresse_nfc' => $this->generateUrl('app_carte', ['src' => 'nfc'], UrlGeneratorInterface::ABSOLUTE_URL),
+                'adresse_qr' => $this->generateUrl('app_carte', ['src' => 'qr'], UrlGeneratorInterface::ABSOLUTE_URL),
+                'mois' => $scans->compterDepuis(new \DateTimeImmutable('first day of this month 00:00')),
+                'total' => $scans->compterDepuis(new \DateTimeImmutable('@0')),
+            ],
         ]);
+    }
+
+    /** QR code de MA carte (/carte?src=qr), comme celui imprimé au dos. */
+    #[Route('/ma-carte/qr.svg', name: 'ma_qr', methods: ['GET'])]
+    public function maCarteQr(CarteQrCode $qrCode): Response
+    {
+        $reponse = new Response($qrCode->svgFichier(
+            $this->generateUrl('app_carte', ['src' => 'qr'], UrlGeneratorInterface::ABSOLUTE_URL),
+        ));
+        $reponse->headers->set('Content-Type', 'image/svg+xml');
+        $reponse->headers->set('Content-Disposition', $reponse->headers->makeDisposition(
+            ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+            'qr-ma-carte.svg',
+        ));
+
+        return $reponse;
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]

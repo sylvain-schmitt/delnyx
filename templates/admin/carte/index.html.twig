@@ -9,12 +9,46 @@
 		<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 scroll-animate">
 			<div>
 				<h1 class="text-2xl font-bold text-white">Cartes de visite</h1>
-				<p class="text-white/60 mt-1">{{ cartes|length }} carte(s) client · la vôtre reste sur <a href="{{ path('app_carte') }}" target="_blank" class="text-blue-400 hover:text-blue-300">/carte</a></p>
+				<p class="text-white/60 mt-1">{{ cartes|length }} carte(s) client</p>
 			</div>
 			<a href="{{ path('admin_carte_new') }}" class="btn-primary flex items-center gap-2">
 				{{ ux_icon('lucide:plus', {class: 'w-4 h-4'}) }}
 				Nouvelle carte
 			</a>
+		</div>
+
+		{# Ma carte (/carte) : pas une fiche client, mais il faut pouvoir retrouver ce qu'on écrit dans la puce. #}
+		<div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-6 space-y-4">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h3 class="text-lg font-semibold text-white flex items-center gap-2">
+					{{ ux_icon('lucide:smartphone', {class: 'w-5 h-5'}) }}
+					Ma carte
+				</h3>
+				<p class="text-sm text-white/70">
+					<span class="font-semibold text-white">{{ ma_carte.mois.total }}</span> ouverture(s) ce mois-ci
+					({{ ma_carte.mois.nfc }} puce · {{ ma_carte.mois.qr }} QR) · {{ ma_carte.total.total }} depuis le début
+				</p>
+			</div>
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+				<div>
+					<p class="text-white/60 mb-1">Adresse à écrire dans la puce NFC (NFC Tools → Écrire → URL)</p>
+					<code class="block bg-white/10 text-white px-3 py-2 rounded break-all select-all">{{ ma_carte.adresse_nfc }}</code>
+				</div>
+				<div>
+					<p class="text-white/60 mb-1">Adresse du QR code au dos</p>
+					<code class="block bg-white/10 text-white px-3 py-2 rounded break-all select-all">{{ ma_carte.adresse_qr }}</code>
+					<div class="flex flex-wrap gap-4 mt-2">
+						<a href="{{ path('admin_carte_ma_qr') }}" class="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300">
+							{{ ux_icon('lucide:download', {class: 'w-4 h-4'}) }}
+							Télécharger le QR code (SVG)
+						</a>
+						<a href="{{ path('app_carte') }}" target="_blank" class="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300">
+							{{ ux_icon('lucide:external-link', {class: 'w-4 h-4'}) }}
+							Voir ma carte
+						</a>
+					</div>
+				</div>
+			</div>
 		</div>
 
 		{% if cartes|length > 0 %}

@@ -188,6 +188,21 @@ final class CarteVisiteTest extends WebTestCase
         self::assertSame($avant, $scans->compterDepuis($depuis), 'Les ouvertures des clients ne s\'ajoutent pas aux miennes');
     }
 
+    public function testMaCarteRappeleeDansLAdmin(): void
+    {
+        $this->client->loginUser($this->admin());
+        $this->client->request('GET', '/admin/cartes/');
+        self::assertResponseIsSuccessful();
+        self::assertAnySelectorTextContains('h3', 'Ma carte');
+        self::assertAnySelectorTextContains('code', '/carte?src=nfc');
+        self::assertAnySelectorTextContains('code', '/carte?src=qr');
+
+        $this->client->request('GET', '/admin/cartes/ma-carte/qr.svg');
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'image/svg+xml');
+        self::assertStringContainsString('<svg', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testCarteDesactiveeOuInconnue(): void
     {
         $carte = (new CarteVisite())->setSlug('zz-test-inactive')->setPrenom('Zz')->setNom('Inactive')->setActive(false);
