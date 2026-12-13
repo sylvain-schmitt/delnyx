@@ -29,6 +29,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * La puce pointe vers ?src=nfc, le QR vers ?src=qr : l'ouverture est comptée, puis on
  * renvoie vers l'adresse nue pour qu'un rechargement ou un partage ne recompte pas.
  * Les deux pages partagent le gabarit templates/carte/_page.html.twig.
+ *
+ * - /C et /C/{CODE} : adresses COURTES des QR imprimés (13/12/2026). Écrites en MAJUSCULES, elles
+ *   tiennent dans le plus petit QR (21×21, mode alphanumérique) : 25 mm sur la carte au lieu de 40.
+ *   ⚠️ Elles aussi sont imprimées : ne plus les changer. Elles renvoient vers ?src=qr, donc comptées.
  */
 final class CarteController extends AbstractController
 {
@@ -100,6 +104,18 @@ final class CarteController extends AbstractController
             'c' => $c,
             'realisations' => $realisations,
         ]);
+    }
+
+    #[Route('/C', name: 'app_carte_qr_court', methods: ['GET'])]
+    public function qrCourt(): Response
+    {
+        return $this->redirectToRoute('app_carte', ['src' => 'qr']);
+    }
+
+    #[Route('/C/{code}', name: 'app_carte_client_qr_court', requirements: ['code' => '[A-Z0-9]+(?:-[A-Z0-9]+)*'], methods: ['GET'])]
+    public function clientQrCourt(string $code): Response
+    {
+        return $this->redirectToRoute('app_carte_client', ['slug' => strtolower($code), 'src' => 'qr']);
     }
 
     #[Route('/carte/contact.vcf', name: 'app_carte_vcard', methods: ['GET'])]

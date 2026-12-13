@@ -188,6 +188,36 @@ final class CarteVisiteTest extends WebTestCase
         self::assertSame($avant, $scans->compterDepuis($depuis), 'Les ouvertures des clients ne s\'ajoutent pas aux miennes');
     }
 
+    public function testAdressesCourtesDesQrImprimes(): void
+    {
+        $carte = (new CarteVisite())->setSlug('zz-test-court')->setPrenom('Zz')->setNom('Court');
+        $this->em->persist($carte);
+        $this->em->flush();
+
+        /** @var CarteScanRepository $scans */
+        $scans = $this->em->getRepository(CarteScan::class);
+        $depuis = new \DateTimeImmutable('-1 minute');
+        $avant = $scans->compterDepuis($depuis)['qr'];
+
+        // Ma carte : HTTPS://DELNYX.FR/C → ouverture comptée en QR, puis adresse nue
+        $this->client->request('GET', '/C');
+        self::assertResponseRedirects('/carte?src=qr');
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/carte');
+        self::assertSame($avant + 1, $scans->compterDepuis($depuis)['qr']);
+
+        // Carte d'un client : le code en majuscules retrouve le slug en minuscules
+        $this->client->request('GET', '/C/ZZ-TEST-COURT');
+        self::assertResponseRedirects('/c/zz-test-court?src=qr');
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/c/zz-test-court');
+        self::assertSame(1, $scans->compterDepuis($depuis, $carte)['qr']);
+
+        // Les minuscules restent l'adresse des puces, pas un doublon de /C
+        $this->client->request('GET', '/c/ZZ-TEST-COURT');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testMaCarteRappeleeDansLAdmin(): void
     {
         $this->client->loginUser($this->admin());
