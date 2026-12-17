@@ -70,7 +70,7 @@
 									<label class="group relative block transition-all duration-300" data-simulator-item-container>
 										<input type="checkbox" class="peer hidden" data-action="change->simulator#updateTotals" data-price="{{ tariff.prix }}" data-name="{{ tariff.nom }}" data-unit="{{ tariff.unite }}" data-category="{{ tariff.categorie }}">
 										<div
-											class="glass-card h-full p-6 cursor-pointer border-white/5 group-hover:border-blue-500/30 peer-checked:border-blue-500/80 peer-checked:bg-blue-500/10 transition-all relative overflow-hidden">
+											class="glass-card h-full flex flex-col p-6 cursor-pointer border-white/5 group-hover:border-blue-500/30 peer-checked:border-blue-500/80 peer-checked:bg-blue-500/10 transition-all relative overflow-hidden">
 											{# Badge Sélectionné #}
 											<div class="selection-badge absolute top-0 right-0 px-3 py-1 bg-blue-500 text-white text-[10px] font-bold uppercase tracking-widest rounded-bl-lg transform translate-x-full transition-transform duration-300 z-10">
 												Sélectionné
@@ -81,8 +81,29 @@
 													<div class="selection-dot hidden w-2.5 h-2.5 bg-white rounded-full"></div>
 												</div>
 											</div>
-											<p class="text-gray-400 text-sm mb-6 leading-relaxed">{{ tariff.description }}</p>
-											<div class="flex items-baseline space-x-1">
+											<p class="text-gray-400 text-sm mb-4 leading-relaxed">{{ tariff.description }}</p>
+											{# Les « Caractéristiques » saisies dans l'admin (une par ligne) n'étaient
+											   affichées que sur les devis : le visiteur ne voyait pas ce qui est inclus.
+											   Une puce saisie à la main (« - », « • ») est retirée, l'icône la remplace. #}
+											{% set inclus = [] %}
+											{% for ligne in (tariff.caracteristiques ?? '')|split("\n") %}
+												{% set ligne = ligne|trim|trim('-•*', 'left')|trim %}
+												{% if ligne is not empty %}{% set inclus = inclus|merge([ligne]) %}{% endif %}
+											{% endfor %}
+											{% if inclus is not empty %}
+												<ul class="space-y-1.5 mb-6 text-sm text-gray-300">
+													{% for ligne in inclus %}
+														<li class="flex items-start gap-2">
+															{{ ux_icon('lucide:check', {class: 'w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0'}) }}
+															<span>{{ ligne }}</span>
+														</li>
+													{% endfor %}
+												</ul>
+											{% else %}
+												<div class="mb-2"></div>
+											{% endif %}
+											{# mt-auto : le prix se cale en bas, à la même hauteur sur les cartes d'une rangée. #}
+											<div class="mt-auto flex items-baseline space-x-1">
 												{# Décimales seulement quand il y en a : 800 reste « 800 », mais 4,99 ne doit pas
 												   devenir « 5 ». La comparaison se fait sur la chaîne formatée, pas en
 												   flottant — 4.99*100 ne vaut pas exactement 499. #}
