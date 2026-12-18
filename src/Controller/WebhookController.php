@@ -253,7 +253,16 @@ class WebhookController extends AbstractController
             ? $stripeSubscription->customer
             : ($stripeSubscription->customer->id ?? '');
 
-        $plan = in_array($stripeSubscription->status, ['active', 'trialing'], true) ? 'PREMIUM' : 'FREE';
+        // `past_due` GARDE le Premium (décision du 18/12/2026) : un prélèvement refusé pour
+        // provision insuffisante coupait l'accès dès le premier échec, alors que Stripe
+        // représente le paiement plusieurs fois les jours suivants. On ne bascule en FREE
+        // qu'une fois les tentatives épuisées, quand Stripe passe l'abonnement en
+        // `canceled` ou `unpaid`.
+        // ⚠️ Cela suppose que le réglage Stripe « après la dernière tentative » soit
+        //    « annuler » ou « marquer comme impayé », et NON « laisser en retard de paiement » :
+        //    sinon l'abonnement resterait `past_due` à jamais, et le Premium avec.
+        $statutsPremium = ['active', 'trialing', 'past_due'];
+        $plan = in_array($stripeSubscription->status, $statutsPremium, true) ? 'PREMIUM' : 'FREE';
 
         // ── Un AUTRE abonnement Aqualize tient le compte ? Alors celui-ci se tait ─────
         //
@@ -261,8 +270,8 @@ class WebhookController extends AbstractController
         // Aqualize : l'abonné, qui payait toujours l'autre, a perdu son Premium, et son
         // compte a été relié à la fiche Stripe annulée. Aqualize ne connaît qu'un plan
         // par e-mail : un abonnement qui s'arrête (ou va s'arrêter) ne doit rien dire
-        // tant qu'un autre court encore. Seuls `active`/`trialing` comptent ici, comme
-        // dans le calcul de `$plan` juste au-dessus.
+        // tant qu'un autre court encore. Mêmes statuts que
+        // dans le calcul de `$plan` juste au-dessus (`$statutsPremium`).
         if ($plan === 'FREE' || $cancelAtPeriodEnd) {
             try {
                 $autre = $this->stripeService->findActiveSubscriptionForProduct(
@@ -270,7 +279,7 @@ class WebhookController extends AbstractController
                     $email,
                     $stripeCustomerId ?: null,
                     $stripeSubscription->id,
-                    ['active', 'trialing'],
+                    $statutsPremium,
                 );
             } catch (\Throwable $e) {
                 // Dans le doute, on notifie comme avant : un Premium retiré à tort se
